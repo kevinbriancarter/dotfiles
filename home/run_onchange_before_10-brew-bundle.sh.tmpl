@@ -1,43 +1,54 @@
 #!/bin/bash
 # Re-runs whenever the rendered Brewfile changes.
 # Brewfile hash: {{ includeTemplate "Brewfile" . | sha256sum }}
-# Written for macOS's /bin/bash 3.2 (no associative arrays).
+# Written for macOS's /bin/bash 3.2.
 set -euo pipefail
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
-# Skip casks whose app is already in /Applications but wasn't installed by brew
-# (vendor installers, App Store, MDM). Those apps update themselves; adopting them
-# fails with "chgrp: Operation not permitted" when they're root-owned.
-APPS="ghostty:Ghostty.app
-visual-studio-code:Visual Studio Code.app
-1password:1Password.app
-wireshark-app:Wireshark.app
-orbstack:OrbStack.app
-slack:Slack.app
-discord:Discord.app
-dbeaver-community:DBeaver.app
-obsidian:Obsidian.app
-vlc:VLC.app
-zoom:zoom.us.app
-whatsapp:WhatsApp.app
-mullvad-vpn:Mullvad VPN.app"
+BREWFILE=$(cat <<'BREWFILE'
+{{ includeTemplate "Brewfile" . }}
+BREWFILE
+)
 
-brew_casks=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "
+# Skip casks whose app is already in /Applications but wasn't installed by brew
+# (App Store, vendor installer, work MDM). Adopting those fails or swaps the build.
+# App names come from brew itself, so there's no list to maintain here.
+casks=$(printf '%s\n' "$BREWFILE" | sed -nE 's/^cask "([^"]+)".*/\1/p')
+have=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "
+todo=""
+for c in $casks; do [[ "$have" == *" $c "* ]] || todo="$todo $c"; done
+
 skip=""
-while IFS=: read -r cask app; do
-  [ -z "$cask" ] && continue
-  if [ -d "/Applications/$app" ] && [[ "$brew_casks" != *" $cask "* ]]; then
-    skip="$skip $cask"
-  fi
-done <<< "$APPS"
+if [ -n "$todo" ]; then
+  # shellcheck disable=SC2086
+  pairs=$(brew info --cask --json=v2 $todo 2>/dev/null | /usr/bin/python3 -c '
+import json, sys
+for c in json.load(sys.stdin).get("casks", []):
+    for art in c.get("artifacts", []):
+        for a in art.get("app", []) if isinstance(art, dict) else []:
+            name = a if isinstance(a, str) else a.get("target")
+            if name: print(c["token"] + "\t" + name.split("/")[-1])
+') || pairs=""
+  # .pkg-based casks don't name their app in brew's metadata — map those here.
+  pairs="$pairs
+zoom	zoom.us.app
+logi-options+	logioptionsplus.app
+displaylink	DisplayLink Manager.app
+microsoft-excel	Microsoft Excel.app
+microsoft-word	Microsoft Word.app
+microsoft-powerpoint	Microsoft PowerPoint.app
+microsoft-teams	Microsoft Teams.app"
+  while IFS=$'\t' read -r cask app; do
+    [[ " $todo " == *" $cask "* ]] || continue
+    [ -n "$cask" ] && [ -d "/Applications/$app" ] && skip="$skip $cask"
+  done <<< "$pairs"
+fi
 if [ -n "$skip" ]; then
   echo "brew bundle: skipping apps already installed outside brew:$skip"
   export HOMEBREW_BUNDLE_CASK_SKIP="${skip# }"
 fi
 
-brew bundle --file=/dev/stdin <<'BREWFILE'
-{{ includeTemplate "Brewfile" . }}
-BREWFILE
+printf '%s\n' "$BREWFILE" | brew bundle --file=/dev/stdin
 
 # zsh-completions leaves these group-writable, which makes compinit warn
 # "insecure directories" on every new shell. Fix per Homebrew's caveat.

@@ -46,24 +46,74 @@ brew "telnet"        # quick port checks
 # ---- Fonts ----
 cask "font-meslo-lg-nerd-font"   # MesloLGS Nerd Font (same family p10k used)
 
-# ---- Apps ----
+# ---- App Store CLI (lets brew bundle install App Store apps listed with `mas`) ----
+brew "mas"
+
+# =====================================================================
+# Apps on BOTH Macs — generic tools only. Anything MDM already installed
+# on the work Mac is skipped automatically by the brew-bundle script.
+# =====================================================================
 cask "ghostty"
 cask "visual-studio-code"
 cask "1password"
 cask "1password-cli"
-cask "wireshark-app"     # renamed from "wireshark"
-cask "orbstack"          # lighter Docker Desktop replacement; swap back to "docker-desktop" if work requires it
-cask "dbeaver-community" # database GUI
-cask "obsidian"          # kb vault editor
-cask "vlc"
 cask "zoom"
+cask "google-chrome"
+cask "firefox"
+cask "rectangle"             # window snapping
+cask "alfred"
+cask "betterdisplay"
+cask "istat-menus"
+cask "yubico-authenticator"  # replaces YubiKey Manager (no cask)
+cask "keychron-assistant"
+cask "logi-options+"
+cask "displaylink"
+cask "microsoft-excel"
+cask "microsoft-word"
+cask "microsoft-powerpoint"
+cask "microsoft-teams"
+cask "sublime-text"
+cask "postman"
+cask "wireshark-app"         # renamed from "wireshark"
 
 {{- if .isWork }}
-# ---- Work-only ----
+
+# =====================================================================
+# Work Mac only
+# =====================================================================
 {{- else }}
-# ---- Personal-only ----
+
+# =====================================================================
+# Personal Mac only — not allowed / not wanted on the work Mac
+# =====================================================================
+cask "orbstack"              # Docker replacement
+cask "dbeaver-community"
+cask "obsidian"              # kb vault
+cask "vlc"
 cask "discord"
-cask "slack"
 cask "whatsapp"
 cask "mullvad-vpn"
+cask "cyberduck"
+cask "plex"
+cask "etcher"                # balenaEtcher
+cask "bartender"
+cask "claude"
+cask "codex"
+cask "tailscale-app"         # Standalone variant (Tailscale recommends it over the App Store build)
+cask "slack"
+cask "telegram"
+cask "termius"
+cask "windows-app"
+cask "fantastical"
+
+# App Store apps — no Homebrew cask for these, so `mas` installs them from the App Store.
+# Sign in to the App Store BEFORE bootstrap, or brew bundle stops here.
+# Personal Mac only, so a work Mac without an Apple ID doesn't fail. Get IDs with `mas list`.
+mas "1Password for Safari", id: 1569813296
+mas "Numbers",              id: 409203825
+mas "TestFlight",           id: 899247664
+mas "WireGuard",            id: 1451685025
+mas "Skitch",               id: 425955336
+mas "Paint S",              id: 736473980
+mas "AI ChatBot",           id: 6448729972
 {{- end }}

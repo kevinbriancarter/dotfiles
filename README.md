@@ -8,6 +8,7 @@ in **Ghostty**, themed **Nord** everywhere.
 
 In macOS **Terminal**:
 ```bash
+# Personal Mac: sign in to the App Store first (App Store apps are installed with `mas`)
 xcode-select --install     # only if git isn't there yet; finish the dialog first
 git clone https://github.com/kevinbriancarter/dotfiles ~/dotfiles
 ~/dotfiles/bootstrap.sh    # asks for your admin password once, then: work Mac? / git name / git email
@@ -17,7 +18,7 @@ Takes ~20–30 min (mostly app downloads). Safe to re-run if anything fails.
 ### What bootstrap does for you
 | Thing | How |
 |---|---|
-| Homebrew, apps, CLI tools, fonts | `brew bundle` from `home/.chezmoitemplates/Brewfile` (skips apps already installed outside brew) |
+| Homebrew, apps, CLI tools, fonts | `brew bundle` from `home/.chezmoitemplates/Brewfile` (skips apps already installed outside brew; App Store apps via `mas`, personal Mac only) |
 | Languages + dev CLIs (node, python, go, az, gh, terraform…) | `mise install` |
 | zsh, Starship, Ghostty, git, bat, atuin, nano… configs | chezmoi |
 | zsh `compinit: insecure directories` warning | brew step fixes `/opt/homebrew/share` permissions |
