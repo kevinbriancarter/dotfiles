@@ -1,0 +1,33 @@
+{{- if not .isWork -}}
+#!/bin/bash
+# Runs once per Mac (chezmoi run_once). Personal Mac only — on the work Mac, PAM
+# changes may conflict with MDM/IT policy; see README "Touch ID for sudo" to opt in.
+#
+# Enables Touch ID for sudo via /etc/pam.d/sudo_local, which (unlike /etc/pam.d/sudo)
+# survives macOS updates. Safe to re-run: does nothing if it's already enabled.
+set -euo pipefail
+f=/etc/pam.d/sudo_local
+tid='^[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so'
+
+if grep -qE "$tid" "$f" 2>/dev/null; then
+  echo "Touch ID for sudo: already enabled"
+  exit 0
+fi
+
+if [ -f "$f" ]; then
+  # File exists (maybe with other entries) — uncomment the pam_tid line in place, or add it
+  if grep -qE '^#[[:space:]]*auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so' "$f"; then
+    sudo sed -i '' -E 's/^#[[:space:]]*(auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so)/\1/' "$f"
+  else
+    printf 'auth       sufficient     pam_tid.so\n' | sudo tee -a "$f" >/dev/null
+  fi
+elif [ -f /etc/pam.d/sudo_local.template ]; then
+  sed -E 's/^#[[:space:]]*(auth[[:space:]]+sufficient[[:space:]]+pam_tid\.so)/\1/' /etc/pam.d/sudo_local.template \
+    | sudo tee "$f" >/dev/null
+else
+  printf 'auth       sufficient     pam_tid.so\n' | sudo tee "$f" >/dev/null
+fi
+sudo chown root:wheel "$f"
+sudo chmod 444 "$f"
+echo "Touch ID for sudo: enabled (try: sudo -k; sudo -v)"
+{{ end -}}
