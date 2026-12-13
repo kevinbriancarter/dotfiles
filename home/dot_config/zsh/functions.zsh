@@ -35,3 +35,12 @@ _sudo_toggle() {
 }
 zle -N _sudo_toggle
 bindkey '\e\e' _sudo_toggle
+
+# ea: edit your aliases (opens in nano via chezmoi, applies on save, reloads the shell)
+#   ea            → shared aliases (aliases.zsh)
+#   ea personal   → personal.zsh   ·   ea work → work.zsh   ·   ea functions → this file
+ea() {
+  local f="$HOME/.config/zsh/${1:-aliases}.zsh"
+  [[ -e $f ]] || { print -u2 "ea: no such file: $f"; return 1; }
+  chezmoi edit --apply "$f" && exec zsh
+}

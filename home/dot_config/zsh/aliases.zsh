@@ -41,5 +41,4 @@ alias tailscale='/Applications/Tailscale.app/Contents/MacOS/Tailscale'
 # ---- disk ----
 alias tbw="smartctl -a disk0 | awk -F '[][]' '/Data Units Written/{print \$2}'"
 
-# ---- misc ----
-alias tv='television'
+
