@@ -7,6 +7,8 @@ adjust-cell-height = 10%
 
 # --- Theme (Nord, same as your iTerm2 setup; swap to `light:Nord Light,dark:Nord` to follow macOS) ---
 theme = Nord
+# Bold text uses the bright palette, like iTerm2's "Brighten bold text" default
+bold-color = bright
 
 # --- Window ---
 window-padding-x = 8
@@ -25,9 +27,12 @@ macos-option-as-alt = true
 
 # --- Shell integration ---
 # shell-integration defaults to auto-detect; no need to force it.
-# Install Ghostty's terminfo on hosts you SSH into, fall back to xterm-256color if that fails.
-# (Replaces the old `term = xterm-256color`, which disabled Ghostty features locally.)
-shell-integration-features = ssh-env,ssh-terminfo
+# On SSH, present as xterm-256color (like iTerm2 did) so servers' default .bashrc
+# color prompts and other TERM checks work. Locally TERM stays xterm-ghostty.
+# (ssh-terminfo is off: it made remotes see xterm-ghostty, which Ubuntu's .bashrc
+#  doesn't recognize, so prompts lost their color.)
+# sudo: wrapper keeps Ghostty's terminfo visible under sudo (else `sudo nano` fails: "cannot initialize terminal type")
+shell-integration-features = ssh-env,no-ssh-terminfo,sudo
 
 # --- Quick terminal (drop-down) ---
 keybind = global:cmd+grave_accent=toggle_quick_terminal

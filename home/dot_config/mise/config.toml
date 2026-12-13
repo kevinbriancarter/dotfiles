@@ -12,6 +12,7 @@ yq        = "latest"
 lazygit   = "latest"
 terraform = "latest"
 kubectl   = "latest"
+azure-cli = "latest"   # `az` — installed via uv from Microsoft's PyPI package (Homebrew dropped it)
 
 [settings]
 # Python: let uv create venvs; mise just provides the interpreter

@@ -31,6 +31,9 @@ brew "nano"           # real GNU nano with syntax highlighting
 brew "neovim"         # for when you want to try it; config is not managed yet
 brew "gitleaks"       # pre-commit secret scan for this repo
 brew "smartmontools" # smartctl, for the tbw alias
+brew "fastfetch"      # system info summary
+brew "ffmpeg"         # media conversion; also yazi video previews
+brew "mactop"         # Apple Silicon CPU/GPU/power monitor
 
 # ---- Network / security toolbox (you use nslookup/dig/ping/iperf3 constantly) ----
 brew "iperf3"
@@ -38,6 +41,7 @@ brew "doggo"         # modern dig with DoH/DoT
 brew "mtr"
 brew "nmap"
 brew "gping"         # ping with a graph
+brew "telnet"        # quick port checks
 
 # ---- Fonts ----
 cask "font-meslo-lg-nerd-font"   # MesloLGS Nerd Font (same family p10k used)
@@ -49,6 +53,10 @@ cask "1password"
 cask "1password-cli"
 cask "wireshark-app"     # renamed from "wireshark"
 cask "orbstack"          # lighter Docker Desktop replacement; swap back to "docker-desktop" if work requires it
+cask "dbeaver-community" # database GUI
+cask "obsidian"          # kb vault editor
+cask "vlc"
+cask "zoom"
 
 {{- if .isWork }}
 # ---- Work-only ----
@@ -56,4 +64,6 @@ cask "orbstack"          # lighter Docker Desktop replacement; swap back to "doc
 # ---- Personal-only ----
 cask "discord"
 cask "slack"
+cask "whatsapp"
+cask "mullvad-vpn"
 {{- end }}

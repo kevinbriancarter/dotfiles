@@ -1,5 +1,7 @@
-# Starship — layout modeled on your old p10k (os icon, dir, git | newline | prompt,
-# with status / duration / jobs / cloud context on the right). Nord palette.
+# Starship — powerline style (like the old p10k "classic"), Nord palette.
+# Line 1:  [ os  dir ][ git ] ············ [ lang ][ cloud ][ ✘ status ][  took ]
+# Line 2:  ❯
+# Separator glyphs need a Nerd Font (MesloLGS Nerd Font is set in Ghostty).
 "$schema" = "https://starship.rs/config-schema.json"
 
 add_newline     = true
@@ -7,17 +9,36 @@ command_timeout = 500
 palette         = "nord"
 
 format = """
-$os$directory$git_branch$git_state$git_status\
+[](fg:frost3)\
+$os\
+$directory\
+[](fg:frost3 bg:nord2)\
+$git_branch\
+$git_state\
+$git_status\
+[](fg:nord2)\
 $fill\
-$python$nodejs$golang$dotnet$terraform$kubernetes$aws$azure$docker_context\
-$line_break$character"""
-right_format = "$status$cmd_duration$jobs"
+$python\
+$nodejs\
+$golang\
+$dotnet\
+$terraform\
+$kubernetes\
+$aws\
+$azure\
+$docker_context\
+$jobs\
+$status\
+$cmd_duration\
+$line_break\
+$character"""
 
 [palettes.nord]
-nord0 = "#2E3440"
-nord1 = "#3B4252"
-nord3 = "#4C566A"
-nord4 = "#D8DEE9"
+nord0  = "#2E3440"   # darkest (text on light blocks)
+nord1  = "#3B4252"
+nord2  = "#434C5E"
+nord3  = "#4C566A"
+snow   = "#ECEFF4"
 frost1 = "#8FBCBB"
 frost2 = "#88C0D0"
 frost3 = "#81A1C1"
@@ -29,89 +50,103 @@ green  = "#A3BE8C"
 purple = "#B48EAD"
 
 [fill]
-symbol = " "
+symbol = "·"
+style  = "fg:nord3"
 
+# ---------- left: os + directory (frost block) ----------
 [os]
 disabled = false
-style    = "frost2"
-format   = "[$symbol]($style) "
+style    = "bg:frost3 fg:nord0"
+format   = "[ $symbol ]($style)"
 [os.symbols]
-Macos = ""
+Macos  = ""
+Ubuntu = ""
+Linux  = ""
 
 [directory]
-style             = "bold frost3"
+style             = "bg:frost3 fg:nord0 bold"
+read_only_style   = "bg:frost3 fg:red"
+format            = "[$path ]($style)[$read_only]($read_only_style)"
+read_only         = " "
 truncation_length = 4
 truncate_to_repo  = true
-read_only         = " 󰌾"
 
+# ---------- left: git (dark block) ----------
 [git_branch]
-symbol = " "
-style  = "bold purple"
-format = "[$symbol$branch(:$remote_branch)]($style) "
+symbol = " "
+style  = "bg:nord2 fg:snow"
+format = "[ $symbol$branch(:$remote_branch) ]($style)"
+
+[git_state]
+style  = "bg:nord2 fg:yellow"
+format = "[\\($state( $progress_current/$progress_total)\\) ]($style)"
 
 [git_status]
-style  = "yellow"
-format = "([$all_status$ahead_behind]($style) )"
+style  = "bg:nord2 fg:yellow"
+format = "[($all_status$ahead_behind )]($style)"
 
-[character]
-success_symbol = "[❯](bold green)"
-error_symbol   = "[❯](bold red)"
-
-[status]
-disabled = false
-style    = "red"
-format   = "[✘ $status]($style) "
-
-[cmd_duration]
-min_time = 3000
-style    = "yellow"
-format   = "[ $duration]($style) "
-
-[jobs]
-style = "frost1"
-
+# ---------- right: each segment is its own capped block ----------
 [python]
-symbol = " "
-# Only in real projects — not every folder with a stray .py file (e.g. ~/pulse.py)
-detect_extensions = []
-style  = "yellow"
-format = "[$symbol($version )(\\($virtualenv\\) )]($style)"
+symbol = " "
+detect_extensions = []   # only in real projects, not every folder with a stray .py
+style  = "bg:nord1 fg:yellow"
+format = "[](fg:nord1)[ $symbol($version)(\\($virtualenv\\)) ]($style)"
 
 [nodejs]
-style  = "green"
-format = "[$symbol($version )]($style)"
+style  = "bg:nord1 fg:green"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
 
 [golang]
-style  = "frost2"
-format = "[$symbol($version )]($style)"
+style  = "bg:nord1 fg:frost2"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
 
 [dotnet]
-style  = "purple"
-format = "[$symbol($version )]($style)"
+style  = "bg:nord1 fg:purple"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
 
 [terraform]
-style  = "purple"
-format = "[󱁢 $workspace]($style) "
+style  = "bg:nord1 fg:purple"
+format = "[](fg:nord1)[ 󱁢 $workspace ]($style)"
 
 [kubernetes]
-disabled = false
-style    = "frost4"
-format   = "[󱃾 $context(:$namespace)]($style) "
+disabled       = false
+style          = "bg:nord1 fg:frost4"
+format         = "[](fg:nord1)[ 󱃾 $context(:$namespace) ]($style)"
 detect_folders = []
-# Only show k8s context inside repos that look like k8s work (avoid noise everywhere)
-detect_files = ["kustomization.yaml", "Chart.yaml", "skaffold.yaml"]
+detect_files   = ["kustomization.yaml", "Chart.yaml", "skaffold.yaml"]
 
 [aws]
-style  = "orange"
-format = "[ $profile(\\($region\\))]($style) "
+style  = "bg:nord1 fg:orange"
+format = "[](fg:nord1)[  $profile(\\($region\\)) ]($style)"
 
 [azure]
 disabled = false
-style    = "frost4"
-format   = "[󰠅 $subscription]($style) "
+style    = "bg:nord1 fg:frost2"
+format   = "[](fg:nord1)[ 󰠅 $subscription ]($style)"
 
 [docker_context]
 only_with_files = true
+style  = "bg:nord1 fg:frost4"
+format = "[](fg:nord1)[ $symbol$context ]($style)"
+
+[jobs]
+style  = "bg:nord3 fg:snow"
+format = "[](fg:nord3)[ $symbol$number ]($style)"
+
+[status]
+disabled = false
+style    = "bg:red fg:nord0"
+format   = "[](fg:red)[ ✘ $status ]($style)"
+
+[cmd_duration]
+min_time = 3000
+style    = "bg:yellow fg:nord0"
+format   = "[](fg:yellow)[  $duration ]($style)"
+
+# ---------- line 2 ----------
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol   = "[❯](bold red)"
 
 [gcloud]
 disabled = true
