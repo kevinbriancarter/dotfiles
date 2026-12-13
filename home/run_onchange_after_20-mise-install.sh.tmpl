@@ -1,0 +1,6 @@
+#!/bin/bash
+# Re-runs whenever ~/.config/mise/config.toml changes.
+# mise config hash: {{ include "dot_config/mise/config.toml" | sha256sum }}
+set -euo pipefail
+/opt/homebrew/bin/mise install --yes
+/opt/homebrew/bin/mise reshim   # shims in ~/.local/share/mise/shims (on PATH via ~/.zprofile)

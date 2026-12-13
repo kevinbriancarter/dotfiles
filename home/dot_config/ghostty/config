@@ -1,0 +1,33 @@
+# Ghostty — docs: `ghostty +show-config --default --docs` · themes: `ghostty +list-themes`
+
+# --- Font ---
+font-family = "MesloLGS Nerd Font"
+font-size   = 14
+adjust-cell-height = 10%
+
+# --- Theme (Nord, same as your iTerm2 setup; swap to `light:Nord Light,dark:Nord` to follow macOS) ---
+theme = Nord
+
+# --- Window ---
+window-padding-x = 8
+window-padding-y = 4
+window-save-state = always
+macos-titlebar-style = tabs
+background-opacity = 0.97
+background-blur = 20
+
+# --- Behavior ---
+copy-on-select = clipboard
+mouse-hide-while-typing = true
+confirm-close-surface = false
+# Option key sends Alt, so fzf's Alt-C and word-jumping work
+macos-option-as-alt = true
+
+# --- Shell integration ---
+# shell-integration defaults to auto-detect; no need to force it.
+# Install Ghostty's terminfo on hosts you SSH into, fall back to xterm-256color if that fails.
+# (Replaces the old `term = xterm-256color`, which disabled Ghostty features locally.)
+shell-integration-features = ssh-env,ssh-terminfo
+
+# --- Quick terminal (drop-down) ---
+keybind = global:cmd+grave_accent=toggle_quick_terminal

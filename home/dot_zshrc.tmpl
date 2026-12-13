@@ -1,0 +1,95 @@
+# ~/.zshrc — managed by chezmoi (edit ~/dotfiles/home/dot_zshrc.tmpl, then `chezmoi apply`)
+# Target: < 80ms startup. Measure with:  time zsh -i -c exit
+# Profile with:                          ZPROF=1 zsh -i -c exit
+[[ -n "$ZPROF" ]] && zmodload zsh/zprof
+
+ZCONF="${XDG_CONFIG_HOME:-$HOME/.config}/zsh"
+ZCACHE="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+[[ -d "$ZCACHE" ]] || mkdir -p "$ZCACHE"
+
+# ---------------------------------------------------------------------------
+# History
+# ---------------------------------------------------------------------------
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=100000
+SAVEHIST=100000
+setopt EXTENDED_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS SHARE_HISTORY
+
+# ---------------------------------------------------------------------------
+# Options
+# ---------------------------------------------------------------------------
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT INTERACTIVE_COMMENTS NO_BEEP
+
+# ---------------------------------------------------------------------------
+# Completion — compinit ONCE, dump kept in ~/.cache, full rebuild at most daily
+# ---------------------------------------------------------------------------
+: ${HOMEBREW_PREFIX:=/opt/homebrew}
+fpath=("$HOMEBREW_PREFIX/share/zsh-completions" "$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+autoload -Uz compinit
+() {
+  setopt local_options extended_glob
+  local dump="$ZCACHE/zcompdump-$ZSH_VERSION"
+  if [[ ! -f $dump || -n $dump(#qN.mh+24) ]]; then
+    compinit -d "$dump"          # full security check + rebuild (daily)
+    zcompile "$dump" 2>/dev/null # compiled copy loads faster
+  else
+    compinit -C -d "$dump"       # fast path: trust the cached dump
+  fi
+}
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' menu select
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path "$ZCACHE/compcache"
+
+# ---------------------------------------------------------------------------
+# Cached tool init: run `tool init zsh` once, re-run only when the binary changes.
+# Each `eval "$(x init zsh)"` forks a process; caching removes that from startup.
+# ---------------------------------------------------------------------------
+_cache_init() {  # usage: _cache_init <name> <command...>
+  local name=$1; shift
+  local bin=${commands[$1]}
+  [[ -z $bin ]] && return
+  local f="$ZCACHE/init-$name.zsh"
+  if [[ ! -s $f || $bin -nt $f ]]; then
+    "$@" >| "$f" 2>/dev/null
+    zcompile "$f" 2>/dev/null
+  fi
+  source "$f"
+}
+
+# mise: shims on PATH (set in ~/.zprofile) instead of `mise activate`, which ran
+# `mise hook-env` at startup and before every prompt (~28 ms each).
+_cache_init zoxide   zoxide init zsh --cmd cd   # `cd` = zoxide, `cdi` = interactive
+_cache_init fzf      fzf --zsh
+_cache_init atuin    atuin init zsh --disable-up-arrow   # Ctrl-R = atuin (loaded after fzf so it wins)
+_cache_init starship starship init zsh --print-full-init
+
+# ---------------------------------------------------------------------------
+# Plugins — installed by Homebrew, sourced directly (no framework, no plugin manager)
+# ---------------------------------------------------------------------------
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=40
+[[ -r $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+  source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+
+# ---------------------------------------------------------------------------
+# Aliases & functions
+# ---------------------------------------------------------------------------
+for _f in "$ZCONF"/{env,aliases,functions}.zsh; do [[ -r $_f ]] && source "$_f"; done
+unset _f
+
+{{- if .isWork }}
+[[ -r "$ZCONF/work.zsh" ]] && source "$ZCONF/work.zsh"
+{{- else }}
+[[ -r "$ZCONF/personal.zsh" ]] && source "$ZCONF/personal.zsh"
+{{- end }}
+
+# Untracked, per-machine secrets/overrides (never committed)
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
+# Syntax highlighting must be sourced LAST
+[[ -r $HOMEBREW_PREFIX/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh ]] &&
+  source $HOMEBREW_PREFIX/opt/zsh-fast-syntax-highlighting/share/zsh-fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh
+
+[[ -n "$ZPROF" ]] && zprof
+true

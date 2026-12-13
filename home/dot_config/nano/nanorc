@@ -1,0 +1,15 @@
+# GNU nano (Homebrew) — macOS's /usr/bin/nano is really pico, without syntax highlighting
+include "/opt/homebrew/share/nano/*.nanorc"
+
+set linenumbers
+set mouse
+set softwrap
+set atblanks
+set autoindent
+set tabsize 4
+set tabstospaces
+set indicator
+set minibar
+set zap
+set historylog
+set positionlog

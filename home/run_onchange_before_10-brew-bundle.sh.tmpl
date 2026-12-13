@@ -1,0 +1,39 @@
+#!/bin/bash
+# Re-runs whenever the rendered Brewfile changes.
+# Brewfile hash: {{ includeTemplate "Brewfile" . | sha256sum }}
+# Written for macOS's /bin/bash 3.2 (no associative arrays).
+set -euo pipefail
+eval "$(/opt/homebrew/bin/brew shellenv)"
+
+# Skip casks whose app is already in /Applications but wasn't installed by brew
+# (vendor installers, App Store, MDM). Those apps update themselves; adopting them
+# fails with "chgrp: Operation not permitted" when they're root-owned.
+APPS="ghostty:Ghostty.app
+visual-studio-code:Visual Studio Code.app
+1password:1Password.app
+wireshark-app:Wireshark.app
+orbstack:OrbStack.app
+slack:Slack.app
+discord:Discord.app"
+
+brew_casks=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "
+skip=""
+while IFS=: read -r cask app; do
+  [ -z "$cask" ] && continue
+  if [ -d "/Applications/$app" ] && [[ "$brew_casks" != *" $cask "* ]]; then
+    skip="$skip $cask"
+  fi
+done <<< "$APPS"
+if [ -n "$skip" ]; then
+  echo "brew bundle: skipping apps already installed outside brew:$skip"
+  export HOMEBREW_BUNDLE_CASK_SKIP="${skip# }"
+fi
+
+brew bundle --file=/dev/stdin <<'BREWFILE'
+{{ includeTemplate "Brewfile" . }}
+BREWFILE
+
+# zsh-completions leaves these group-writable, which makes compinit warn
+# "insecure directories" on every new shell. Fix per Homebrew's caveat.
+chmod go-w "$HOMEBREW_PREFIX/share" 2>/dev/null || true
+chmod -R go-w "$HOMEBREW_PREFIX/share/zsh" 2>/dev/null || true

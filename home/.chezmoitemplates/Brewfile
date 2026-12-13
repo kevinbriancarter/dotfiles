@@ -1,0 +1,59 @@
+# Brewfile — apps + the tools the shell itself depends on.
+# Languages and versioned dev CLIs live in ~/.config/mise/config.toml instead.
+# chezmoi re-runs `brew bundle` automatically whenever this file changes (it is a template: .isWork splits work/personal apps).
+
+# ---- Shell core (needed before mise exists) ----
+brew "chezmoi"
+brew "mise"
+brew "starship"
+brew "zoxide"
+brew "fzf"
+brew "atuin"
+brew "zsh-autosuggestions"
+brew "zsh-fast-syntax-highlighting"
+brew "zsh-completions"
+
+# ---- Everyday CLI ----
+brew "eza"
+brew "bat"
+brew "fd"
+brew "ripgrep"
+brew "git-delta"
+brew "git-lfs"
+brew "dust"
+brew "yazi"
+brew "television"
+brew "tlrc"          # tldr client
+brew "htop"
+brew "wget"
+brew "coreutils"
+brew "nano"           # real GNU nano with syntax highlighting
+brew "neovim"         # for when you want to try it; config is not managed yet
+brew "gitleaks"       # pre-commit secret scan for this repo
+brew "smartmontools" # smartctl, for the tbw alias
+
+# ---- Network / security toolbox (you use nslookup/dig/ping/iperf3 constantly) ----
+brew "iperf3"
+brew "doggo"         # modern dig with DoH/DoT
+brew "mtr"
+brew "nmap"
+brew "gping"         # ping with a graph
+
+# ---- Fonts ----
+cask "font-meslo-lg-nerd-font"   # MesloLGS Nerd Font (same family p10k used)
+
+# ---- Apps ----
+cask "ghostty"
+cask "visual-studio-code"
+cask "1password"
+cask "1password-cli"
+cask "wireshark-app"     # renamed from "wireshark"
+cask "orbstack"          # lighter Docker Desktop replacement; swap back to "docker-desktop" if work requires it
+
+{{- if .isWork }}
+# ---- Work-only ----
+{{- else }}
+# ---- Personal-only ----
+cask "discord"
+cask "slack"
+{{- end }}

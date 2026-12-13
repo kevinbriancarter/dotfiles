@@ -1,0 +1,10 @@
+# ~/.zprofile — login shells (every new Ghostty tab/window on macOS).
+# Static equivalent of `eval "$(/opt/homebrew/bin/brew shellenv)"` — no fork at startup.
+export HOMEBREW_PREFIX="/opt/homebrew"
+export HOMEBREW_CELLAR="/opt/homebrew/Cellar"
+export HOMEBREW_REPOSITORY="/opt/homebrew"
+typeset -U path fpath
+# mise shims first so mise-managed node/python/etc. win over Homebrew copies
+path=("$HOME/.local/share/mise/shims" "$HOME/.local/bin" "$HOME/.dotnet/tools" /opt/homebrew/bin /opt/homebrew/sbin $path)
+export MANPATH="/opt/homebrew/share/man${MANPATH+:$MANPATH}:"
+export INFOPATH="/opt/homebrew/share/info:${INFOPATH:-}"

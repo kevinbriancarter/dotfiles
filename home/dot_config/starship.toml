@@ -1,0 +1,119 @@
+# Starship — layout modeled on your old p10k (os icon, dir, git | newline | prompt,
+# with status / duration / jobs / cloud context on the right). Nord palette.
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline     = true
+command_timeout = 500
+palette         = "nord"
+
+format = """
+$os$directory$git_branch$git_state$git_status\
+$fill\
+$python$nodejs$golang$dotnet$terraform$kubernetes$aws$azure$docker_context\
+$line_break$character"""
+right_format = "$status$cmd_duration$jobs"
+
+[palettes.nord]
+nord0 = "#2E3440"
+nord1 = "#3B4252"
+nord3 = "#4C566A"
+nord4 = "#D8DEE9"
+frost1 = "#8FBCBB"
+frost2 = "#88C0D0"
+frost3 = "#81A1C1"
+frost4 = "#5E81AC"
+red    = "#BF616A"
+orange = "#D08770"
+yellow = "#EBCB8B"
+green  = "#A3BE8C"
+purple = "#B48EAD"
+
+[fill]
+symbol = " "
+
+[os]
+disabled = false
+style    = "frost2"
+format   = "[$symbol]($style) "
+[os.symbols]
+Macos = ""
+
+[directory]
+style             = "bold frost3"
+truncation_length = 4
+truncate_to_repo  = true
+read_only         = " 󰌾"
+
+[git_branch]
+symbol = " "
+style  = "bold purple"
+format = "[$symbol$branch(:$remote_branch)]($style) "
+
+[git_status]
+style  = "yellow"
+format = "([$all_status$ahead_behind]($style) )"
+
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol   = "[❯](bold red)"
+
+[status]
+disabled = false
+style    = "red"
+format   = "[✘ $status]($style) "
+
+[cmd_duration]
+min_time = 3000
+style    = "yellow"
+format   = "[ $duration]($style) "
+
+[jobs]
+style = "frost1"
+
+[python]
+symbol = " "
+# Only in real projects — not every folder with a stray .py file (e.g. ~/pulse.py)
+detect_extensions = []
+style  = "yellow"
+format = "[$symbol($version )(\\($virtualenv\\) )]($style)"
+
+[nodejs]
+style  = "green"
+format = "[$symbol($version )]($style)"
+
+[golang]
+style  = "frost2"
+format = "[$symbol($version )]($style)"
+
+[dotnet]
+style  = "purple"
+format = "[$symbol($version )]($style)"
+
+[terraform]
+style  = "purple"
+format = "[󱁢 $workspace]($style) "
+
+[kubernetes]
+disabled = false
+style    = "frost4"
+format   = "[󱃾 $context(:$namespace)]($style) "
+detect_folders = []
+# Only show k8s context inside repos that look like k8s work (avoid noise everywhere)
+detect_files = ["kustomization.yaml", "Chart.yaml", "skaffold.yaml"]
+
+[aws]
+style  = "orange"
+format = "[ $profile(\\($region\\))]($style) "
+
+[azure]
+disabled = false
+style    = "frost4"
+format   = "[󰠅 $subscription]($style) "
+
+[docker_context]
+only_with_files = true
+
+[gcloud]
+disabled = true
+[package]
+disabled = true

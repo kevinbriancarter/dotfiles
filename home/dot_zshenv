@@ -1,0 +1,15 @@
+# ~/.zshenv — read by EVERY zsh (scripts too). Keep it tiny: env vars only.
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_STATE_HOME="$HOME/.local/state"
+
+export EDITOR="nano"          # terminal editor (chezmoi edit, yazi, crontab, sudoedit)
+export VISUAL="nano"          # git keeps `code --wait` (set in git config)
+export PAGER="less"
+export LESS="-FRX"
+
+# Homebrew: don't self-update on every install (once a day is plenty)
+export HOMEBREW_AUTO_UPDATE_SECS=86400
+export HOMEBREW_NO_ANALYTICS=1
+export HOMEBREW_NO_ENV_HINTS=1

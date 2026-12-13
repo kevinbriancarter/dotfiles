@@ -1,0 +1,5 @@
+{{- if not .isWork }}
+.config/zsh/work.zsh
+{{- else }}
+.config/zsh/personal.zsh
+{{- end }}
