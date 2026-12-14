@@ -1,0 +1,240 @@
+#!/bin/bash
+# mac-tidy — check a Mac against the dotfiles and find junk. Works on any Mac set up from ~/dotfiles.
+#
+#   mac-tidy           read-only report (changes nothing)
+#   mac-tidy --clean   same checks, but offers each safe cleanup with a [y/N] prompt
+#
+# Written for macOS's /bin/bash 3.2. Deletions go to the Trash where possible.
+set -u
+CLEAN=0; [ "${1:-}" = "--clean" ] && CLEAN=1
+case "${1:-}" in -h|--help) sed -n '2,7p' "$0"; exit 0;; esac
+DOT="${DOTFILES:-$HOME/dotfiles}"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+
+B=$'\033[1m'; Y=$'\033[33m'; G=$'\033[32m'; D=$'\033[2m'; N=$'\033[0m'
+h()    { printf '\n%s== %s ==%s\n' "$B" "$1" "$N"; }
+ok()   { printf '  %s✓%s %s\n' "$G" "$N" "$1"; }
+warn() { printf '  %s!%s %s\n' "$Y" "$N" "$1"; ISSUES=$((ISSUES+1)); }
+info() { printf '  %s%s%s\n' "$D" "$1" "$N"; }
+size() { du -sh "$1" 2>/dev/null | cut -f1; }
+ask()  { [ "$CLEAN" = 1 ] || return 1; local a; read -r -p "    → $1 [y/N] " a </dev/tty; [[ $a == [yY]* ]]; }
+trash(){ osascript -e "tell application \"Finder\" to delete POSIX file \"$1\"" >/dev/null 2>&1 || mv "$1" "$HOME/.Trash/" 2>/dev/null; }
+ISSUES=0
+
+[ "$CLEAN" = 1 ] && { echo "Cleanup mode: you'll be asked before every change."; sudo -v 2>/dev/null || true; }
+command -v brew >/dev/null || eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null)"
+
+# ---------------------------------------------------------------------------
+h "1. Homebrew vs the Brewfile"
+if command -v brew >/dev/null && command -v chezmoi >/dev/null && [ -f "$DOT/home/.chezmoitemplates/Brewfile" ]; then
+  chezmoi execute-template < "$DOT/home/.chezmoitemplates/Brewfile" > "$TMP/Brewfile" 2>/dev/null
+  if brew bundle check --file="$TMP/Brewfile" >/dev/null 2>&1; then ok "Everything in the Brewfile is installed"
+  else
+    # brew says "needs to be installed or updated" for both cases — split them using brew outdated
+    outd=" $(brew outdated --greedy -q 2>/dev/null | tr '\n' ' ') "
+    really=""
+    for n in $(brew bundle check --file="$TMP/Brewfile" --verbose 2>&1 | sed -nE 's/^→ (Formula|Cask|App) ([^ ]+) .*/\2/p'); do
+      [[ "$outd" == *" ${n##*/} "* ]] || really="$really $n"
+    done
+    if [ -n "$really" ]; then warn "Brewfile items not installed:$really — run: chezmoi apply -v"
+    else info "Everything is installed; some items just need updates (see Outdated below)"; fi
+  fi
+
+  extra=$(brew bundle cleanup --file="$TMP/Brewfile" 2>/dev/null | grep -vE '^(Would|Run|$)' )
+  if [ -z "$extra" ]; then ok "Nothing installed outside the Brewfile"
+  else
+    warn "Installed but NOT in the Brewfile (keep → add to Brewfile on the personal Mac; junk → remove):"
+    printf '%s\n' "$extra" | sed 's/^/    /'
+    ask "Uninstall ALL of these?" && brew bundle cleanup --file="$TMP/Brewfile" --force
+  fi
+
+  out=$(brew outdated --greedy 2>/dev/null)
+  if [ -z "$out" ]; then ok "Nothing outdated"
+  else warn "Outdated: $(echo $out)"; ask "Upgrade them now?" && brew upgrade --greedy; fi
+
+  auto=$(brew autoremove --dry-run 2>/dev/null | grep -v '^==>' )
+  [ -n "$auto" ] && { warn "Leftover dependencies nothing needs: $(echo $auto)"; ask "Remove them?" && brew autoremove; }
+
+  doc=$(brew doctor 2>&1 | grep '^Warning:' | sed 's/^Warning: //')
+  if [ -z "$doc" ]; then ok "brew doctor: no warnings"
+  else warn "brew doctor warnings (run 'brew doctor' for details):"; printf '%s\n' "$doc" | sed 's/^/    • /'; fi
+
+  c="$(brew --cache)"; [ -d "$c" ] && { info "Homebrew download cache: $(size "$c")"; ask "Clear it?" && brew cleanup --prune=all -s && rm -rf "$c"; }
+else
+  warn "brew/chezmoi or ~/dotfiles not found — run ~/dotfiles/bootstrap.sh first"
+fi
+
+# ---------------------------------------------------------------------------
+h "2. Apps Homebrew could manage"
+if command -v brew >/dev/null; then
+  brew info --cask --json=v2 --installed 2>/dev/null | /usr/bin/python3 -c '
+import json,sys
+for c in json.load(sys.stdin).get("casks",[]):
+  for art in c.get("artifacts",[]):
+    for a in (art.get("app",[]) if isinstance(art,dict) else []):
+      n=a if isinstance(a,str) else a.get("target"); print(n.split("/")[-1] if n else "")
+' > "$TMP/brew_apps" 2>/dev/null
+  brew list --cask -1 2>/dev/null > "$TMP/brew_casks"
+  names="$(brew --cache)/api/cask_names.txt"
+  found=0
+  for app in /Applications/*.app; do
+    base="${app##*/}"; grep -qxF "$base" "$TMP/brew_apps" && continue
+    tok=$(echo "${base%.app}" | tr '[:upper:]' '[:lower:]' | sed -E 's/ [0-9]+$//; s/[^a-z0-9+]+/-/g; s/-+$//')
+    [ -f "$names" ] && grep -qx "$tok" "$names" || continue
+    grep -qx "$tok" "$TMP/brew_casks" && continue      # brew already owns it (pkg cask / renamed app)
+    found=1
+    if [ -d "$app/Contents/_MASReceipt" ]; then
+      info "$base — App Store copy; cask '$tok' exists (switch: quit, Trash the app, brew install --cask $tok)"
+    else
+      warn "$base — installed by hand; cask '$tok' exists"
+      if ask "Let Homebrew adopt $base?"; then
+        brew install --cask --adopt "$tok" || echo "    Version differs. Fix: quit it, Trash /Applications/$base, then: brew install --cask $tok"
+      fi
+    fi
+  done
+  [ "$found" = 0 ] && ok "No hand-installed apps with a Homebrew cask"
+  info "(If you keep any of these, add  cask \"<name>\"  to the Brewfile on the personal Mac.)"
+fi
+
+# ---------------------------------------------------------------------------
+h "3. Old shell setup (Oh My Zsh, Powerlevel10k, pyenv, nvm…)"
+if command -v chezmoi >/dev/null && chezmoi managed 2>/dev/null | grep -qx '.zshrc'; then
+  any=0
+  for p in .oh-my-zsh .p10k.zsh .cache/gitstatus .pyenv .pyenvrc .nvm .iterm2_shell_integration.zsh \
+           .zshrc.pre-oh-my-zsh .zshrc.backup .zshrc.omz-uninstalled-* .cache/p10k-* .zcompdump*; do
+    for f in "$HOME"/$p; do
+      [ -e "$f" ] || continue; any=1
+      warn "~/${f#$HOME/}  ($(size "$f"))"
+      ask "Delete it?" && rm -rf "$f"
+    done
+  done
+  for f in powerlevel10k pyenv pyenv-virtualenv nvm; do
+    brew list --formula "$f" >/dev/null 2>&1 && { warn "brew formula '$f' (old setup)"; ask "Uninstall?" && brew uninstall "$f"; any=1; }
+  done
+  [ "$any" = 0 ] && ok "No leftovers from the old shell"
+else
+  warn "~/.zshrc isn't managed by chezmoi yet — finish the switch-over before deleting the old setup"
+fi
+
+# ---------------------------------------------------------------------------
+h "4. Big caches (all rebuild themselves)"
+cache() {  # label path command-to-clear
+  [ -e "$2" ] || return
+  info "$1: $(size "$2")  ($2)"
+  ask "Clear $1?" && eval "$3"
+}
+cache "npm cache"          "$HOME/.npm"                  "npm cache clean --force"
+cache "NuGet packages"     "$HOME/.nuget/packages"       "dotnet nuget locals all --clear"
+cache "uv cache"           "$HOME/.cache/uv"             "uv cache prune"
+cache "Go module cache"    "$HOME/go/pkg/mod"            "go clean -modcache"
+cache "old pip cache"      "$HOME/.pip"                  "rm -rf \"$HOME/.pip\""
+cache "pip cache"          "$HOME/Library/Caches/pip"    "rm -rf \"$HOME/Library/Caches/pip\""
+cache "Firefox cache (quit Firefox first)" "$HOME/Library/Caches/Firefox" "rm -rf \"$HOME/Library/Caches/Firefox\""
+cache "Chrome cache (quit Chrome first)"   "$HOME/Library/Caches/Google/Chrome" "rm -rf \"$HOME/Library/Caches/Google/Chrome\""
+
+# ---------------------------------------------------------------------------
+h "5. Installers in Downloads"
+n=0; kb=0
+for f in "$HOME"/Downloads/*.dmg "$HOME"/Downloads/*.pkg; do
+  [ -f "$f" ] || continue; n=$((n+1)); kb=$((kb + $(du -sk "$f" | cut -f1)))
+done
+if [ "$n" = 0 ]; then ok "No .dmg/.pkg installers in Downloads"
+else
+  warn "$n installers (.dmg/.pkg), $((kb/1024)) MB — apps come from Homebrew now"
+  ls -1 "$HOME"/Downloads/*.dmg "$HOME"/Downloads/*.pkg 2>/dev/null | sed "s|$HOME/Downloads/|    |" | head -20
+  if ask "Move all of them to the Trash?"; then
+    for f in "$HOME"/Downloads/*.dmg "$HOME"/Downloads/*.pkg; do [ -f "$f" ] && trash "$f"; done
+  fi
+fi
+info "(Other Downloads files aren't touched — those are yours.)"
+
+# ---------------------------------------------------------------------------
+h "6. Data possibly left behind by deleted apps (check before deleting)"
+ids="$TMP/ids"; : > "$ids"; : > "$TMP/teams"
+for app in /Applications/*.app /Applications/*/*.app "$HOME"/Applications/*.app /System/Applications/*.app; do
+  [ -f "$app/Contents/Info.plist" ] || continue
+  /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null >> "$ids"
+  # developer team ID: shared group containers are named TEAMID.something or group.TEAMID.something
+  codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p' | grep -v '^not set$' >> "$TMP/teams"
+done
+sort -u -o "$TMP/teams" "$TMP/teams" 2>/dev/null
+# vendor = first two labels of each installed bundle ID (com.microsoft, net.whatsapp, …):
+# an installed app's helpers often live under sibling IDs (com.1password.browser-support).
+cut -d. -f1-2 "$ids" | sort -u > "$TMP/vendors"
+uuids=""
+orph=0
+for dir in "$HOME/Library/Containers" "$HOME/Library/Group Containers"; do
+  [ -d "$dir" ] || continue
+  for c in "$dir"/*; do
+    name="${c##*/}"
+    case "$name" in com.apple.*|group.com.apple.*|*.com.apple.*|systemgroup.*|group.is.workflow.*|group.tvappservices*|org.sparkle-project.*) continue;; esac
+    kb=$(du -sk "$c" 2>/dev/null | cut -f1); [ "${kb:-0}" -le 64 ] && continue    # empty/stub folder macOS keeps after an uninstall
+    if [[ "$name" =~ ^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$ ]]; then
+      [ "${kb:-0}" -ge 102400 ] && uuids="$uuids
+    ${dir##*/}/$name  ($(size "$c"))"
+      continue
+    fi
+    # strip group. and a leading 10-char team ID, then compare the vendor prefix
+    core="${name#group.}"; [[ "$core" =~ ^[A-Z0-9]{10}\. ]] && core="${core:11}"
+    grep -qxF "$(echo "$core" | cut -d. -f1-2)" "$TMP/vendors" && continue
+    match=0
+    while read -r t; do
+      [ -n "$t" ] || continue
+      case "$name" in "$t".*|group."$t".*) match=1; break;; esac
+    done < "$TMP/teams"
+    [ "$match" = 1 ] && continue
+    while read -r id; do
+      [ -n "$id" ] || continue
+      case "$name" in "$id"|"$id".*|*."$id"|*."$id".*) match=1; break;; esac
+    done < "$ids"
+    [ "$match" = 1 ] && continue
+    orph=1; warn "${dir##*/}/$name  ($(size "$c"))"
+  done
+done
+if [ -n "$uuids" ]; then
+  warn "Large folders macOS names by ID instead of app name (Finder shows the real app name):$uuids"
+  orph=1
+fi
+if [ "$orph" = 1 ]; then
+  info "macOS protects these folders. To remove: open them in Finder and drag to the Trash,"
+  info "or give your terminal Full Disk Access temporarily and rm -rf them."
+  ask "Open both folders in Finder now?" && open "$HOME/Library/Containers" "$HOME/Library/Group Containers"
+else ok "No leftover app data found"; fi
+
+for p in "$HOME"/Library/LaunchAgents/*.plist; do
+  [ -f "$p" ] || continue
+  prog=$(/usr/libexec/PlistBuddy -c 'Print :Program' "$p" 2>/dev/null || /usr/libexec/PlistBuddy -c 'Print :ProgramArguments:0' "$p" 2>/dev/null)
+  [ -n "$prog" ] && [ ! -e "$prog" ] || continue
+  warn "Login item for a deleted program: ${p##*/} → $prog"
+  ask "Remove it?" && { launchctl bootout "gui/$(id -u)" "$p" 2>/dev/null; trash "$p"; }
+done
+
+# ---------------------------------------------------------------------------
+h "7. Secrets in shell history"
+if [ -f "$HOME/.zsh_history" ]; then
+  k=$(grep -ciE 'token|secret|passw|api[_-]?key|bearer|authorization:' "$HOME/.zsh_history" 2>/dev/null)
+  if [ "${k:-0}" -gt 0 ]; then
+    warn "$k lines in ~/.zsh_history look like they contain secrets (not shown here)"
+    info "Review:  grep -nEi 'token|secret|passw|api[_-]?key|bearer|authorization:' ~/.zsh_history"
+    info "Rotate anything real, delete the lines, then: atuin history prune"
+  else ok "No obvious secrets in ~/.zsh_history"; fi
+fi
+
+# ---------------------------------------------------------------------------
+h "8. Dotfiles state"
+if command -v chezmoi >/dev/null; then
+  st=$(chezmoi status 2>/dev/null)
+  if [ -z "$st" ]; then ok "All managed files match the repo"
+  else warn "Files differ from the repo (chezmoi diff to see, chezmoi apply to fix):"; printf '%s\n' "$st" | sed 's/^/    /'; fi
+  if git -C "$DOT" fetch -q 2>/dev/null; then
+    behind=$(git -C "$DOT" rev-list --count HEAD..@{u} 2>/dev/null || echo 0)
+    [ "${behind:-0}" -gt 0 ] && warn "Repo is $behind commit(s) behind GitHub — run: chezmoi update" || ok "Repo is up to date with GitHub"
+  fi
+fi
+command -v mise >/dev/null && { mise doctor 2>/dev/null | grep -q 'No problems found' && ok "mise: no problems" || warn "mise doctor reports problems — run: mise doctor"; }
+
+# ---------------------------------------------------------------------------
+h "Summary"
+if [ "$ISSUES" = 0 ]; then ok "Nothing to do."
+elif [ "$CLEAN" = 0 ]; then echo "  $ISSUES item(s) above. Run  mac-tidy --clean  to fix them one by one (you'll be asked each time)."
+else echo "  Done. Run  mac-tidy  again to confirm."; fi

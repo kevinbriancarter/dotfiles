@@ -45,6 +45,24 @@ sudo sed -i '' -E 's/^#[[:space:]]*(auth[[:space:]]+sufficient[[:space:]]+pam_ti
 sudo -k; sudo -v      # should prompt for Touch ID
 ```
 
+## Health check & cleanup: `mac-tidy`
+
+Installed to `~/.local/bin/mac-tidy` on every Mac (so it works on the work Mac with no help):
+
+```bash
+mac-tidy           # read-only report — changes nothing
+mac-tidy --clean   # same checks; asks [y/N] before each fix
+```
+
+It checks: Homebrew vs the Brewfile (missing / extra / outdated / leftover dependencies / `brew doctor`),
+hand-installed apps that have a Homebrew cask (offers `--adopt`), old shell setup (Oh My Zsh, p10k, pyenv, nvm),
+big caches (Homebrew, npm, NuGet, uv, Go, pip, Firefox, Chrome), installers in Downloads,
+data and login items left behind by deleted apps, likely secrets in `~/.zsh_history` (count only),
+and dotfiles drift (`chezmoi status`, repo behind GitHub, `mise doctor`).
+
+Run it every month or two, and after uninstalling apps. On the work Mac, anything it lists as
+"not in the Brewfile" that you need: add it to the Brewfile on the personal Mac, push, then `chezmoi update`.
+
 ## Day to day
 
 | Do this | Command |
