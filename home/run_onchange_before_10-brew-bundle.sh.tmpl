@@ -37,7 +37,8 @@ displaylink	DisplayLink Manager.app
 microsoft-excel	Microsoft Excel.app
 microsoft-word	Microsoft Word.app
 microsoft-powerpoint	Microsoft PowerPoint.app
-microsoft-teams	Microsoft Teams.app"
+microsoft-teams	Microsoft Teams.app
+onedrive	OneDrive.app"
   while IFS=$'\t' read -r cask app; do
     [[ " $todo " == *" $cask "* ]] || continue
     [ -n "$cask" ] && [ -d "/Applications/$app" ] && skip="$skip $cask"

@@ -124,7 +124,7 @@ Everything is listed in [`home/.chezmoitemplates/Brewfile`](home/.chezmoitemplat
 | Shell and prompt | chezmoi, mise, Starship, zoxide, fzf, atuin, zsh-autosuggestions, zsh-fast-syntax-highlighting, zsh-completions |
 | Everyday CLI | eza, bat, fd, ripgrep, delta, git-lfs, dust, yazi, television, tlrc, htop, wget, coreutils, nano, neovim, gitleaks, smartmontools, fastfetch, ffmpeg, mactop |
 | Network and security | iperf3, doggo, mtr, nmap, gping, telnet, Wireshark |
-| Apps | Ghostty, Visual Studio Code, 1Password and its CLI, Zoom, Chrome, Firefox, Rectangle, Alfred, BetterDisplay, iStat Menus, Yubico Authenticator, Microsoft Office and Teams, Sublime Text, Postman |
+| Apps | Ghostty, Visual Studio Code, 1Password and its CLI, Zoom, Firefox, Rectangle, Alfred, BetterDisplay, iStat Menus, Yubico Authenticator, Sublime Text, Postman |
 | Hardware utilities | Keychron Assistant, Logi Options+, DisplayLink |
 
 **Optional (full setup)**
@@ -134,6 +134,7 @@ Everything is listed in [`home/.chezmoitemplates/Brewfile`](home/.chezmoitemplat
 | Development | OrbStack (Docker and Linux VMs), DBeaver, Cyberduck, Termius, Claude, Codex |
 | Networking | Tailscale (the standalone build, which Tailscale recommends over the App Store one), Mullvad VPN, Windows App |
 | Communication | Slack, Discord, Telegram, WhatsApp |
+| Office and browser | Microsoft Word, Excel, PowerPoint, Teams and OneDrive, and Google Chrome. Kept out of the core setup, where they're often provided by device management |
 | Productivity and media | Obsidian, Fantastical, Bartender, VLC, Plex, balenaEtcher |
 | From the App Store (via `mas`) | 1Password for Safari, Numbers, TestFlight, WireGuard, Skitch, Paint S |
 
@@ -210,7 +211,7 @@ mac-tidy --clean   # same checks, asking [y/N] before each fix
 It checks:
 
 - **Homebrew against the Brewfile:** missing, extra, outdated and orphaned packages, and `brew doctor` warnings.
-- **Hand-installed apps that have a Homebrew cask,** with an offer to let Homebrew adopt them.
+- **Hand-installed apps that have a Homebrew cask,** with an offer to let Homebrew adopt them. In the core setup, Microsoft 365 apps, OneDrive and Chrome are reported but never offered, since something else usually manages them there.
 - **Leftovers from older shell setups** (Oh My Zsh, Powerlevel10k, pyenv, nvm, old completion dumps).
 - **Large caches:** Homebrew, npm, NuGet, uv, Go, pip and browser caches.
 - **Installers sitting in Downloads.**

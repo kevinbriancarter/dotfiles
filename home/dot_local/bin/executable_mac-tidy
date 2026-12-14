@@ -66,6 +66,10 @@ fi
 
 # ---------------------------------------------------------------------------
 h "2. Apps Homebrew could manage"
+# In the core setup, these are left to whatever already manages them (for example a
+# device-management profile) and are never offered for adoption. The full setup manages them.
+CORE_HANDS_OFF='^(microsoft-.*|onedrive|google-chrome)$'
+OPTIONAL=$(chezmoi execute-template '{{ .optional }}' 2>/dev/null || echo true)
 if command -v brew >/dev/null; then
   brew info --cask --json=v2 --installed 2>/dev/null | /usr/bin/python3 -c '
 import json,sys
@@ -83,7 +87,9 @@ for c in json.load(sys.stdin).get("casks",[]):
     [ -f "$names" ] && grep -qx "$tok" "$names" || continue
     grep -qx "$tok" "$TMP/brew_casks" && continue      # brew already owns it (pkg cask / renamed app)
     found=1
-    if [ -d "$app/Contents/_MASReceipt" ]; then
+    if [ "$OPTIONAL" != true ] && [[ "$tok" =~ $CORE_HANDS_OFF ]]; then
+      info "$base — managed outside Homebrew in the core setup; left alone"
+    elif [ -d "$app/Contents/_MASReceipt" ]; then
       info "$base — App Store copy; cask '$tok' exists (switch: quit, Trash the app, brew install --cask $tok)"
     else
       warn "$base — installed by hand; cask '$tok' exists"
