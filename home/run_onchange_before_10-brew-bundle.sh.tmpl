@@ -11,7 +11,7 @@ BREWFILE
 )
 
 # Skip casks whose app is already in /Applications but wasn't installed by brew
-# (App Store, vendor installer, work MDM). Adopting those fails or swaps the build.
+# (App Store, vendor installer, device management). Adopting those fails or swaps the build.
 # App names come from brew itself, so there's no list to maintain here.
 casks=$(printf '%s\n' "$BREWFILE" | sed -nE 's/^cask "([^"]+)".*/\1/p')
 have=" $(brew list --cask -1 2>/dev/null | tr '\n' ' ') "

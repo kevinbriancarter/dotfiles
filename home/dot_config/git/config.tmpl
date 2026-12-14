@@ -49,7 +49,7 @@
 	wip = !git add -A && git commit -m 'WIP'
 	branches = branch --sort=-committerdate --format='%(HEAD) %(color:yellow)%(refname:short)%(color:reset) - %(contents:subject) %(color:green)(%(committerdate:relative))%(color:reset)'
 # Machine-local settings that must NOT go in this public repo
-# (work proxy, internal URL rewrites, signing keys, work-only identities).
+# (proxy settings, internal URL rewrites, signing keys, alternate identities).
 # Create ~/.config/git/local on that Mac; git ignores the include if it doesn't exist.
 [include]
 	path = ~/.config/git/local

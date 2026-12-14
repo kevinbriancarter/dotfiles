@@ -1,6 +1,9 @@
-# Brewfile — apps + the tools the shell itself depends on.
-# Languages and versioned dev CLIs live in ~/.config/mise/config.toml instead.
-# chezmoi re-runs `brew bundle` automatically whenever this file changes (it is a template: .isWork splits work/personal apps).
+# Brewfile — applications and the command-line tools the shell depends on.
+#
+# Languages and versioned developer CLIs are managed by mise instead
+# (see ~/.config/mise/config.toml). This file is a chezmoi template: the
+# `.optional` flag decides whether a machine gets the optional apps, and chezmoi re-runs
+# `brew bundle` automatically whenever the rendered file changes.
 
 # ---- Shell core (needed before mise exists) ----
 brew "chezmoi"
@@ -23,35 +26,33 @@ brew "git-lfs"
 brew "dust"
 brew "yazi"
 brew "television"
-brew "tlrc"          # tldr client
+brew "tlrc"          # tldr pages client (short, example-first man pages)
 brew "htop"
 brew "wget"
 brew "coreutils"
-brew "nano"           # real GNU nano with syntax highlighting
-brew "neovim"         # for when you want to try it; config is not managed yet
-brew "gitleaks"       # pre-commit secret scan for this repo
-brew "smartmontools" # smartctl, for the tbw alias
+brew "nano"           # GNU nano; macOS ships pico under that name
+brew "neovim"         # installed, but its config is not managed here yet
+brew "gitleaks"       # secret scanner used by this repo's pre-commit hook
+brew "smartmontools" # smartctl (SSD health / total bytes written)
 brew "fastfetch"      # system info summary
 brew "ffmpeg"         # media conversion; also yazi video previews
 brew "mactop"         # Apple Silicon CPU/GPU/power monitor
 
-# ---- Network / security toolbox (you use nslookup/dig/ping/iperf3 constantly) ----
+# ---- Network and security toolbox ----
 brew "iperf3"
-brew "doggo"         # modern dig with DoH/DoT
+brew "doggo"         # DNS client with DoH/DoT support, friendlier than dig
 brew "mtr"
 brew "nmap"
 brew "gping"         # ping with a graph
 brew "telnet"        # quick port checks
 
-# ---- Fonts ----
-cask "font-meslo-lg-nerd-font"   # MesloLGS Nerd Font (same family p10k used)
-
 # ---- App Store CLI (lets brew bundle install App Store apps listed with `mas`) ----
 brew "mas"
 
 # =====================================================================
-# Apps on BOTH Macs — generic tools only. Anything MDM already installed
-# on the work Mac is skipped automatically by the brew-bundle script.
+# Core apps — installed on every machine. General-purpose tools only. Apps already
+# installed some other way (App Store, vendor installer, MDM) are skipped
+# by the brew-bundle script rather than replaced.
 # =====================================================================
 cask "ghostty"
 cask "visual-studio-code"
@@ -64,7 +65,7 @@ cask "rectangle"             # window snapping
 cask "alfred"
 cask "betterdisplay"
 cask "istat-menus"
-cask "yubico-authenticator"  # replaces YubiKey Manager (no cask)
+cask "yubico-authenticator"  # YubiKey management and OTP codes
 cask "keychron-assistant"
 cask "logi-options+"
 cask "displaylink"
@@ -74,21 +75,16 @@ cask "microsoft-powerpoint"
 cask "microsoft-teams"
 cask "sublime-text"
 cask "postman"
-cask "wireshark-app"         # renamed from "wireshark"
+cask "wireshark-app"
 
-{{- if .isWork }}
-
-# =====================================================================
-# Work Mac only
-# =====================================================================
-{{- else }}
+{{- if .optional }}
 
 # =====================================================================
-# Personal Mac only — not allowed / not wanted on the work Mac
+# Optional apps — full setup only
 # =====================================================================
-cask "orbstack"              # Docker replacement
+cask "orbstack"              # Docker and Linux VMs; lighter than Docker Desktop
 cask "dbeaver-community"
-cask "obsidian"              # kb vault
+cask "obsidian"              # Markdown notes
 cask "vlc"
 cask "discord"
 cask "whatsapp"
@@ -99,21 +95,21 @@ cask "etcher"                # balenaEtcher
 cask "bartender"
 cask "claude"
 cask "codex"
-cask "tailscale-app"         # Standalone variant (Tailscale recommends it over the App Store build)
+cask "tailscale-app"         # Standalone build, which Tailscale recommends over the App Store one
 cask "slack"
 cask "telegram"
 cask "termius"
 cask "windows-app"
 cask "fantastical"
 
-# App Store apps — no Homebrew cask for these, so `mas` installs them from the App Store.
-# Sign in to the App Store BEFORE bootstrap, or brew bundle stops here.
-# Personal Mac only, so a work Mac without an Apple ID doesn't fail. Get IDs with `mas list`.
+# App Store apps with no Homebrew cask, installed with `mas`.
+# Requires being signed in to the App Store before bootstrap.
+# Optional-only, so a machine without an Apple ID still bootstraps cleanly.
+# Find an app's ID with `mas list` (installed) or `mas search <name>`.
 mas "1Password for Safari", id: 1569813296
 mas "Numbers",              id: 409203825
 mas "TestFlight",           id: 899247664
 mas "WireGuard",            id: 1451685025
 mas "Skitch",               id: 425955336
 mas "Paint S",              id: 736473980
-mas "AI ChatBot",           id: 6448729972
 {{- end }}

@@ -1,25 +1,43 @@
 #!/usr/bin/env bash
-# Pre-commit guard for a PUBLIC dotfiles repo.
-# Enabled by: git config core.hooksPath .githooks   (bootstrap.sh does this)
-# Bypass in an emergency: git commit --no-verify
+# Pre-commit guard for a public dotfiles repository.
+#
+# Blocks a commit if the staged changes contain:
+#   1. anything gitleaks recognises as a secret (API keys, tokens, private keys, …)
+#   2. a private (RFC 1918) IPv4 address
+#   3. any extra pattern listed in ~/.config/git/blocked-patterns — one extended
+#      regex per line, for things like internal hostnames. That file lives on each
+#      machine and is never committed, so the patterns themselves stay private.
+#
+# Enabled with:  git config core.hooksPath .githooks   (bootstrap.sh does this)
+# Bypass once:   git commit --no-verify
 set -euo pipefail
 
-# 1. Secrets — gitleaks scans only what you're about to commit
 if command -v gitleaks >/dev/null 2>&1; then
-  gitleaks git --pre-commit --staged --redact --no-banner || {
-    echo "✋ gitleaks found something that looks like a secret. Move it to ~/.zshrc.local or ~/.ssh/config."
+  if ! gitleaks git --pre-commit --staged --redact --no-banner; then
+    echo "Commit blocked: gitleaks found something that looks like a secret."
+    echo "Keep secrets in ~/.zshrc.local or a password manager instead."
     exit 1
-  }
+  fi
 else
-  echo "⚠️  gitleaks not installed (brew install gitleaks) — secret scan skipped." >&2
+  echo "warning: gitleaks is not installed (brew install gitleaks); secret scan skipped." >&2
 fi
 
-# 2. Private IPs and internal hostnames — these belong in ~/.ssh/config, not in git
 added=$(git diff --cached -U0 --no-ext-diff | grep -E '^\+[^+]' || true)
-if grep -qE '(^|[^0-9])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}' <<<"$added" \
-   || grep -qiE '\.lan\.thathomelab\.com' <<<"$added"; then
-  echo "✋ Staged changes contain a private IP or internal hostname:"
-  grep -nE '(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}|\.lan\.thathomelab\.com' <<<"$added" | sed 's/^/   /'
-  echo "   Put it in ~/.ssh/config or ~/.zshrc.local instead (or commit with --no-verify if it's intentional)."
+[ -z "$added" ] && exit 0
+
+private_ip='(^|[^0-9])(10\.[0-9]{1,3}|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}'
+if hits=$(grep -nE "$private_ip" <<<"$added"); then
+  echo "Commit blocked: staged changes contain a private IP address:"
+  sed 's/^/   /' <<<"$hits"
+  echo "Put hosts in ~/.ssh/config (or ~/.zshrc.local) instead."
   exit 1
+fi
+
+patterns="$HOME/.config/git/blocked-patterns"
+if [ -s "$patterns" ]; then
+  if hits=$(grep -nEf <(grep -vE '^[[:space:]]*(#|$)' "$patterns") <<<"$added"); then
+    echo "Commit blocked: staged changes match a pattern in $patterns:"
+    sed 's/^/   /' <<<"$hits"
+    exit 1
+  fi
 fi

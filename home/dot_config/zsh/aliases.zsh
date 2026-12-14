@@ -1,4 +1,4 @@
-# Shared aliases (both Macs). Machine-type extras: personal.zsh / work.zsh.
+# Aliases for every machine. Extras for the full setup live in extras.zsh.
 
 # ---- ls -> eza (your live definitions; --icons=auto keeps pipes clean) ----
 alias ls='eza --icons=auto'
@@ -24,12 +24,12 @@ alias ....='cd ../../..'
 
 # ---- dotfiles / shell ----
 alias dots='cd ~/dotfiles'
-alias cz='chezmoi edit --apply ~/.zshrc'   # was: code ~/.zshrc
-alias sz='exec zsh'                         # was: source ~/.zshrc
+alias cz='chezmoi edit --apply ~/.zshrc'   # edit .zshrc through chezmoi and apply
+alias sz='exec zsh'                         # restart the shell cleanly
 alias path='print -l $path'
 
 # ---- network ----
-alias ip='ipconfig getifaddr en0'           # was: ifconfig en0 | grep -w inet | awk ...
+alias ip='ipconfig getifaddr en0'           # Wi-Fi IPv4 address
 alias mac="ifconfig en0 | awk '/ether/{print \$2}'"
 alias dns='networksetup -getdnsservers Wi-Fi'
 alias flushdns='sudo dscacheutil -flushcache; sudo killall -HUP mDNSResponder'

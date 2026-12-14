@@ -43,7 +43,7 @@ if command -v brew >/dev/null && command -v chezmoi >/dev/null && [ -f "$DOT/hom
   extra=$(brew bundle cleanup --file="$TMP/Brewfile" 2>/dev/null | grep -vE '^(Would|Run|$)' )
   if [ -z "$extra" ]; then ok "Nothing installed outside the Brewfile"
   else
-    warn "Installed but NOT in the Brewfile (keep → add to Brewfile on the personal Mac; junk → remove):"
+    warn "Installed but NOT in the Brewfile (keep → add it to the Brewfile; junk → remove):"
     printf '%s\n' "$extra" | sed 's/^/    /'
     ask "Uninstall ALL of these?" && brew bundle cleanup --file="$TMP/Brewfile" --force
   fi
@@ -93,7 +93,7 @@ for c in json.load(sys.stdin).get("casks",[]):
     fi
   done
   [ "$found" = 0 ] && ok "No hand-installed apps with a Homebrew cask"
-  info "(If you keep any of these, add  cask \"<name>\"  to the Brewfile on the personal Mac.)"
+  info "(If you keep any of these, add  cask \"<name>\"  to the Brewfile.)"
 fi
 
 # ---------------------------------------------------------------------------

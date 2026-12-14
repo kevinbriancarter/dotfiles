@@ -78,10 +78,9 @@ ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=40
 for _f in "$ZCONF"/{env,aliases,functions}.zsh; do [[ -r $_f ]] && source "$_f"; done
 unset _f
 
-{{- if .isWork }}
-[[ -r "$ZCONF/work.zsh" ]] && source "$ZCONF/work.zsh"
-{{- else }}
-[[ -r "$ZCONF/personal.zsh" ]] && source "$ZCONF/personal.zsh"
+{{- if .optional }}
+# Extras that come with the full setup
+[[ -r "$ZCONF/extras.zsh" ]] && source "$ZCONF/extras.zsh"
 {{- end }}
 
 # Untracked, per-machine secrets/overrides (never committed)

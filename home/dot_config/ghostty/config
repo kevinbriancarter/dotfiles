@@ -1,7 +1,8 @@
 # Ghostty — docs: `ghostty +show-config --default --docs` · themes: `ghostty +list-themes`
 
 # --- Font ---
-font-family = "MesloLGS Nerd Font"
+# No font-family: Ghostty's built-in JetBrains Mono is used. It ships inside the app,
+# with Nerd Font icons built in, so nothing needs installing and it can't go missing.
 font-size   = 14
 adjust-cell-height = 10%
 

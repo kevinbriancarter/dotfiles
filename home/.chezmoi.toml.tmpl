@@ -1,11 +1,11 @@
 {{- /* Asked once per machine on `chezmoi init`; answers are stored in ~/.config/chezmoi/chezmoi.toml (not in git). */ -}}
-{{- $isWork := promptBoolOnce . "isWork" "Is this the WORK Mac" -}}
+{{- $optional := promptBoolOnce . "optional" "Install the optional apps and extras on this Mac (full setup)" -}}
 {{- $name   := promptStringOnce . "name"  "Git name" "Kevin Carter" -}}
 {{- $email  := promptStringOnce . "email" "Git email for this machine" -}}
 sourceDir = {{ printf "%s/dotfiles" .chezmoi.homeDir | quote }}
 
 [data]
-  isWork = {{ $isWork }}
+  optional = {{ $optional }}
   name   = {{ $name | quote }}
   email  = {{ $email | quote }}
 

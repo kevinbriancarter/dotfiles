@@ -1,5 +1,4 @@
-{{- if not .isWork }}
-.config/zsh/work.zsh
-{{- else }}
-.config/zsh/personal.zsh
+{{- /* extras.zsh is only installed in the full setup */ -}}
+{{- if not .optional }}
+.config/zsh/extras.zsh
 {{- end }}

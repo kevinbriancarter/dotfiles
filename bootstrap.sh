@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# New Mac setup (run from macOS Terminal):
+# Sets up a new Mac from this repository (run it from macOS Terminal):
 #   xcode-select --install          # if git isn't installed yet; finish the dialog first
 #   git clone https://github.com/kevinbriancarter/dotfiles ~/dotfiles && ~/dotfiles/bootstrap.sh
 # Safe to re-run.
@@ -31,10 +31,10 @@ fi
 eval "$(/opt/homebrew/bin/brew shellenv)"
 
 # 4. chezmoi does the rest:
-#    - asks: work Mac? git name/email? (once; stored in ~/.config/chezmoi, not git)
+#    - asks: core or full setup? git name/email? (once; stored in ~/.config/chezmoi, not git)
 #    - writes ~/.zshrc, ~/.config/* (Ghostty, Starship, git, mise, …)
 #    - runs brew bundle (apps + tools), fixes zsh-completions permissions,
-#      mise install (languages, az, gh, terraform…), Touch ID for sudo (personal Mac)
+#      mise install (languages, az, gh, terraform…), Touch ID for sudo (full setup)
 brew list chezmoi >/dev/null 2>&1 || brew install chezmoi
 git -C "$DOTFILES" config core.hooksPath .githooks   # secret/IP guard on commit
 log "Applying dotfiles from $DOTFILES"
@@ -51,10 +51,8 @@ cat <<'TODO'
      This opens the page; switch Ghostty on:
        open "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles"
   3. Sign in to 1Password, then:  gh auth login
-  4. SSH host for ccode — add to ~/.ssh/config:
-       Host ccode
-         HostName <the ClaudeCode VM's DNS name — see kb: network/dns>
+  4. SSH hosts: add the hosts you use to ~/.ssh/config (they are kept out of this repo).
   5. First time you press Cmd+` (Ghostty drop-down terminal), click Allow for Accessibility.
-  6. Work Mac only: Touch ID for sudo is NOT automatic — see README if IT allows it.
+  6. Core setup only: Touch ID for sudo isn't enabled automatically — see the README.
 Full checklist: ~/dotfiles/README.md → "After bootstrap"
 TODO

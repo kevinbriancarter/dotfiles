@@ -1,7 +1,7 @@
-# Starship — powerline style (like the old p10k "classic"), Nord palette.
+# Starship — two-line powerline prompt in the Nord palette.
 # Line 1:  [ os  dir ][ git ] ············ [ lang ][ cloud ][ ✘ status ][  took ]
 # Line 2:  ❯
-# Separator glyphs need a Nerd Font (MesloLGS Nerd Font is set in Ghostty).
+# Separator glyphs need Nerd Font icons; Ghostty's built-in font includes them.
 "$schema" = "https://starship.rs/config-schema.json"
 
 add_newline     = true
