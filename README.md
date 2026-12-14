@@ -145,7 +145,7 @@ Node (LTS), Python 3.13, uv, Go, GitHub CLI, jq, yq, lazygit, Terraform, kubectl
 Two details make the Brewfile safe to apply to a machine that's already in use:
 
 - **Apps installed some other way are left alone.** Before `brew bundle` runs, a script checks each cask's app against `/Applications`. Anything already there that Homebrew didn't install is skipped instead of replaced, whether it came from the App Store, a vendor installer or a management profile.
-- **The Brewfile is the record.** If a tool is worth keeping, it goes in the Brewfile. `mac-tidy` points out anything installed that isn't listed.
+- **The Brewfile is the record.** If a tool is worth keeping, it goes in the Brewfile, or in `~/.config/brew/Brewfile.local` if it belongs to one machine only. `mac-tidy` points out anything installed that isn't listed in either.
 
 ---
 
@@ -206,7 +206,10 @@ Over SSH, Ghostty presents itself as `xterm-256color`, so remote servers' defaul
 ```bash
 mac-tidy           # read-only report; changes nothing
 mac-tidy --clean   # same checks, asking [y/N] before each fix
+mac-tidy --usage   # inventory: what's installed, whether the Brewfile lists it, when it was last used
 ```
+
+`--usage` is for deciding what to keep. It lists every Homebrew package you installed on purpose (with how often and how recently its commands appear in your shell history), every Homebrew app and every other app in `/Applications` (with the date macOS last saw it opened), and marks which ones the Brewfile or `Brewfile.local` already covers. It changes nothing.
 
 It checks:
 
@@ -274,6 +277,7 @@ Nothing private is committed. Each machine keeps its own copies of:
 |---|---|
 | Secrets, tokens, proxy variables, one-off aliases | `~/.zshrc.local` (sourced at the end of `.zshrc` if present) |
 | SSH hosts and keys | `~/.ssh/config` |
+| Extra apps and tools for one machine only | `~/.config/brew/Brewfile.local`, in normal Brewfile syntax, merged in by `chezmoi apply` and counted by `mac-tidy` |
 | Git settings that shouldn't be public (signing keys, URL rewrites, proxies) | `~/.config/git/local`, included by the managed git config |
 | Git name and email, core or full setup | chezmoi's local config, from the bootstrap prompts |
 

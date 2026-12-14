@@ -3,11 +3,18 @@
 #
 #   mac-tidy           read-only report (changes nothing)
 #   mac-tidy --clean   same checks, but offers each safe cleanup with a [y/N] prompt
+#   mac-tidy --usage   what's installed, whether the Brewfile lists it, and when it was last used
 #
 # Written for macOS's /bin/bash 3.2. Deletions go to the Trash where possible.
 set -u
-CLEAN=0; [ "${1:-}" = "--clean" ] && CLEAN=1
-case "${1:-}" in -h|--help) sed -n '2,7p' "$0"; exit 0;; esac
+CLEAN=0; USAGE=0
+case "${1:-}" in
+  "")       ;;
+  --clean)  CLEAN=1 ;;
+  --usage)  USAGE=1 ;;
+  -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+  *) echo "unknown option: $1 (try --help)" >&2; exit 2 ;;
+esac
 DOT="${DOTFILES:-$HOME/dotfiles}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
@@ -25,9 +32,82 @@ ISSUES=0
 command -v brew >/dev/null || eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null)"
 
 # ---------------------------------------------------------------------------
+# --usage: inventory with last-used dates, to decide what to keep
+# ---------------------------------------------------------------------------
+render_brewfile() {  # rendered Brewfile + machine-local additions → $TMP/Brewfile
+  : > "$TMP/Brewfile"
+  command -v chezmoi >/dev/null && [ -f "$DOT/home/.chezmoitemplates/Brewfile" ] &&
+    chezmoi execute-template < "$DOT/home/.chezmoitemplates/Brewfile" > "$TMP/Brewfile" 2>/dev/null
+  [ -f "$HOME/.config/brew/Brewfile.local" ] && sed 's/^/#LOCAL# /' "$HOME/.config/brew/Brewfile.local" >> "$TMP/Brewfile"
+}
+listed() {  # listed <brew|cask> <name> → prints Brewfile / local / -
+  if grep -E "^$1 " "$TMP/Brewfile" | grep -qF "$1 \"$2\""; then echo "Brewfile"
+  elif grep -E "^#LOCAL# $1 " "$TMP/Brewfile" | grep -qF "\"$2\""; then echo "local"
+  else echo "-"; fi
+}
+if [ "$USAGE" = 1 ]; then
+  command -v brew >/dev/null || { echo "Homebrew not found." >&2; exit 1; }
+  render_brewfile
+  HIST="$HOME/.zsh_history"
+  printf '%sInventory%s — read-only. Columns: in Brewfile? · times run (zsh history) · last used · description\n' "$B" "$N"
+  [ -f "$HIST" ] && info "History covers $(sed -nE '1s/^: ([0-9]+):.*/\1/p' "$HIST" | xargs -I{} date -r {} +%Y-%m-%d 2>/dev/null) to today; 'never' means not seen in that window."
+
+  h "Command-line tools you installed (brew leaves)"
+  leaves=$(brew leaves --installed-on-request 2>/dev/null)
+  brew desc $leaves 2>/dev/null | sed 's/: /\t/' > "$TMP/desc"
+  for f in $leaves; do
+    bins=$(brew list --formula "$f" 2>/dev/null | grep '/bin/' | xargs -n1 basename 2>/dev/null | sed 's/[.[\*^$+?(){}|]/\\&/g' | paste -sd'|' -)
+    n=0; last="never"
+    if [ -n "$bins" ] && [ -f "$HIST" ]; then
+      hits=$(grep -aE "^: [0-9]+:[0-9]+;(sudo )?($bins)( |$)" "$HIST" 2>/dev/null)
+      [ -n "$hits" ] && { n=$(printf '%s\n' "$hits" | wc -l | tr -d ' ')
+        last=$(date -r "$(printf '%s\n' "$hits" | tail -1 | cut -d: -f2 | tr -d ' ')" +%Y-%m-%d 2>/dev/null); }
+    elif [ -z "$bins" ]; then
+      last="(library)"
+    fi
+    printf '%s\t%s\t%s\t%s\t%s\n' "$last" "$f" "$(listed brew "$f")" "$n" "$(awk -F'\t' -v k="$f" '$1==k{print $2}' "$TMP/desc" | cut -c1-55)"
+  done | sort | awk -F'\t' '{printf "  %-11s %-28s %-9s %5s  %s\n", $1, $2, $3, $4, $5}'
+  info "(library) = no commands of its own. Check what needs it: brew uses --installed <name>"
+
+  h "Apps installed by Homebrew (casks)"
+  brew info --cask --json=v2 --installed 2>/dev/null | /usr/bin/python3 -c '
+import json,sys
+for c in json.load(sys.stdin).get("casks",[]):
+  app=""
+  for art in c.get("artifacts",[]):
+    for a in (art.get("app",[]) if isinstance(art,dict) else []):
+      n=a if isinstance(a,str) else a.get("target"); app=app or (n.split("/")[-1] if n else "")
+  print(c["token"]+"|"+app+"|"+(c.get("desc") or "").replace("|","/")[:55])
+' > "$TMP/casks" 2>/dev/null
+  while IFS='|' read -r tok app desc; do
+    d="(no app)"
+    [ -n "$app" ] && [ -d "/Applications/$app" ] && { d=$(mdls -raw -name kMDItemLastUsedDate "/Applications/$app" 2>/dev/null); d=${d%% *}; [ "$d" = "(null)" ] && d="never"; }
+    printf '%s\t%s\t%s\t%s\n' "$d" "$tok" "$(listed cask "$tok")" "$desc"
+  done < "$TMP/casks" | sort | awk -F'\t' '{printf "  %-11s %-28s %-9s  %s\n", $1, $2, $3, $4}'
+
+  h "Other apps in /Applications (not installed by Homebrew)"
+  cut -d'|' -f2 "$TMP/casks" > "$TMP/brew_apps"
+  for a in /Applications/*.app; do
+    base="${a##*/}"; grep -qxF "$base" "$TMP/brew_apps" && continue
+    d=$(mdls -raw -name kMDItemLastUsedDate "$a" 2>/dev/null); d=${d%% *}; [ "$d" = "(null)" ] && d="never"
+    src="manual"; [ -d "$a/Contents/_MASReceipt" ] && src="App Store"
+    printf '  %-11s %-10s %s\n' "$d" "$src" "$base"
+  done | sort
+
+  h "How to use this"
+  echo "  • Keep what you use: add it to the Brewfile (every machine) or ~/.config/brew/Brewfile.local (this one)."
+  echo "  • Remove what you don't: brew uninstall <name> / brew uninstall --cask <name>, then brew autoremove."
+  echo "  • Not sure what something is: brew info <name>"
+  echo "  • Then run mac-tidy to confirm nothing unlisted is left."
+  exit 0
+fi
+
+# ---------------------------------------------------------------------------
 h "1. Homebrew vs the Brewfile"
 if command -v brew >/dev/null && command -v chezmoi >/dev/null && [ -f "$DOT/home/.chezmoitemplates/Brewfile" ]; then
   chezmoi execute-template < "$DOT/home/.chezmoitemplates/Brewfile" > "$TMP/Brewfile" 2>/dev/null
+  # machine-only additions (never committed)
+  [ -f "$HOME/.config/brew/Brewfile.local" ] && cat "$HOME/.config/brew/Brewfile.local" >> "$TMP/Brewfile"
   if brew bundle check --file="$TMP/Brewfile" >/dev/null 2>&1; then ok "Everything in the Brewfile is installed"
   else
     # brew says "needs to be installed or updated" for both cases — split them using brew outdated

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Re-runs whenever the rendered Brewfile changes.
 # Brewfile hash: {{ includeTemplate "Brewfile" . | sha256sum }}
+# Local Brewfile hash (so editing it re-runs this script): {{ output "sh" "-c" "cat \"$HOME/.config/brew/Brewfile.local\" 2>/dev/null; true" | sha256sum }}
 # Written for macOS's /bin/bash 3.2.
 set -euo pipefail
 eval "$(/opt/homebrew/bin/brew shellenv)"
@@ -9,6 +10,14 @@ BREWFILE=$(cat <<'BREWFILE'
 {{ includeTemplate "Brewfile" . }}
 BREWFILE
 )
+
+# Machine-only additions: ~/.config/brew/Brewfile.local is never part of the repo.
+LOCAL_BREWFILE="$HOME/.config/brew/Brewfile.local"
+if [ -f "$LOCAL_BREWFILE" ]; then
+  echo "brew bundle: including $LOCAL_BREWFILE"
+  BREWFILE="$BREWFILE
+$(cat "$LOCAL_BREWFILE")"
+fi
 
 # Skip casks whose app is already in /Applications but wasn't installed by brew
 # (App Store, vendor installer, device management). Adopting those fails or swaps the build.
