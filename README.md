@@ -104,6 +104,15 @@ home/
 to keep public. `bootstrap.sh` turns it on; on an existing clone run
 `git config core.hooksPath .githooks`. Bypass with `git commit --no-verify`.
 
+## Ghostty keys worth knowing
+| Key | Does |
+|---|---|
+| Cmd+C | copy **plain** text (selecting alone doesn't copy) |
+| Cmd+Shift+C | copy with colors/formatting |
+| Cmd+Shift+M | toggle mouse capture — use it to Cmd+click links inside tmux / Claude Code over SSH, then press again |
+| Cmd+` | drop-down quick terminal |
+| Cmd+Shift+, | reload Ghostty config (or quit with Cmd+Q and reopen) |
+
 ## Work vs personal
 
 - Anything templated (`*.tmpl`) can branch on `{{ if .isWork }}`.

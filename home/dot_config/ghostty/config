@@ -19,11 +19,23 @@ background-opacity = 0.97
 background-blur = 20
 
 # --- Behavior ---
-copy-on-select = clipboard
+# Selecting text does NOT copy (that path used the formatted copy). Select, then Cmd+C.
+copy-on-select = none
+# Copy PLAIN text (like iTerm2). Ghostty's default since 1.3 is "mixed" (plain + HTML),
+# which pastes terminal colors/fonts and a hard break per row into Slack/Notes/Word.
+keybind = cmd+c=copy_to_clipboard:plain
+# Cmd+Shift+C: copy WITH colors/formatting, for the rare time you want it
+keybind = cmd+shift+c=copy_to_clipboard:mixed
+clipboard-trim-trailing-spaces = true
 mouse-hide-while-typing = true
 confirm-close-surface = false
 # Option key sends Alt, so fzf's Alt-C and word-jumping work
 macos-option-as-alt = true
+
+# --- Mouse ---
+# Cmd+Shift+M: stop sending the mouse to the program (tmux, Claude Code, vim) so Ghostty
+# handles it — then Cmd+click opens links on THIS Mac. Press again to give the mouse back.
+keybind = cmd+shift+m=toggle_mouse_reporting
 
 # --- Shell integration ---
 # shell-integration defaults to auto-detect; no need to force it.
