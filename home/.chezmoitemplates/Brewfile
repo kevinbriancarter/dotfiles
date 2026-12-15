@@ -45,6 +45,8 @@ brew "mtr"
 brew "nmap"
 brew "gping"         # ping with a graph
 brew "telnet"        # quick port checks
+brew "openssh"       # current OpenSSH with built-in FIDO2 support for YubiKey (-sk) keys
+brew "ykman"         # YubiKey Manager CLI: FIDO PINs, resident SSH keys, OTP/PIV settings
 
 # ---- App Store CLI (lets brew bundle install App Store apps listed with `mas`) ----
 brew "mas"

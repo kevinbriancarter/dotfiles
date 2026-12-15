@@ -71,6 +71,7 @@ macOS reserves a few permissions for the user. These take about five minutes:
 - [ ] **Allow Accessibility for Ghostty** when asked. It happens the first time you press **Cmd+`** for the drop-down terminal.
 - [ ] **Sign in** to 1Password, then run `gh auth login`.
 - [ ] **Add your SSH hosts** to `~/.ssh/config`. Host definitions are deliberately kept out of this repository.
+  Homebrew's OpenSSH comes before the macOS one on `PATH` and doesn't recognise Apple's `UseKeychain` option. If your config uses it, put `IgnoreUnknown UseKeychain` at the top of the file.
 
 ---
 
@@ -123,7 +124,7 @@ Everything is listed in [`home/.chezmoitemplates/Brewfile`](home/.chezmoitemplat
 |---|---|
 | Shell and prompt | chezmoi, mise, Starship, zoxide, fzf, atuin, zsh-autosuggestions, zsh-fast-syntax-highlighting, zsh-completions |
 | Everyday CLI | eza, bat, fd, ripgrep, delta, git-lfs, dust, yazi, television, tlrc, htop, wget, coreutils, nano, neovim, gitleaks, smartmontools, fastfetch, ffmpeg, mactop |
-| Network and security | iperf3, doggo, mtr, nmap, gping, telnet, Wireshark |
+| Network and security | iperf3, doggo, mtr, nmap, gping, telnet, OpenSSH, YubiKey Manager (ykman), Wireshark |
 | Apps | Ghostty, Visual Studio Code, 1Password and its CLI, Zoom, Firefox, Rectangle, Alfred, BetterDisplay, iStat Menus, Yubico Authenticator, Sublime Text, Postman |
 | Hardware utilities | Keychron Assistant, Logi Options+, DisplayLink |
 

@@ -44,3 +44,25 @@ ea() {
   [[ -e $f ]] || { print -u2 "ea: no such file: $f"; return 1; }
   chezmoi edit --apply "$f" && exec zsh
 }
+
+# Put the terminal back to normal after an SSH connection drops (sleep, timeout,
+# network change) instead of exiting cleanly. A full-screen remote program such as
+# tmux switches the terminal into the alternate screen and turns on mouse reporting;
+# if the connection dies, nothing switches them back. The symptoms are stray text
+# like "35;48;12M" when the mouse moves, or trackpad scrolling that walks through
+# shell history instead of scrolling the window.
+# ssh exits with status 255 when the connection fails, so the reset runs only then.
+#   ?1049l = leave alternate screen · ?1000/1002/1003/1006l = mouse reporting off
+#   ?1004l = focus events off · ?1l + ESC > = normal cursor/keypad keys · ?25h = cursor on
+autoload -Uz add-zsh-hook
+_remote_cmd_ran=0
+_note_remote_cmd() { [[ $1 == (ssh|ccode|mosh|et)(| *) ]] && _remote_cmd_ran=1; }
+_reset_term_modes() {
+  local rc=$?
+  (( _remote_cmd_ran )) || return 0
+  _remote_cmd_ran=0
+  (( rc == 255 )) || return 0
+  print -n '\e[?1049l\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1004l\e[?1l\e>\e[?25h'
+}
+add-zsh-hook preexec _note_remote_cmd
+add-zsh-hook precmd  _reset_term_modes
