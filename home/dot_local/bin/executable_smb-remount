@@ -1,0 +1,51 @@
+#!/bin/bash
+# smb-remount — keep SMB shares mounted on a Mac.
+#
+# macOS doesn't reconnect SMB shares after sleep, a network change or a server
+# restart. This script mounts any listed share that isn't already mounted. The
+# local.smb-remount LaunchAgent runs it at login, every five minutes and whenever
+# the network changes.
+#
+# Settings live outside the repository, in ~/.config/smb-remount/config:
+#
+#   HOST=nas.example.com          # server to mount from
+#   SMB_USER=me                   # SMB account; its password comes from the keychain
+#   SHARES=(media documents)      # share names, separated by spaces
+#
+# Save the password once by connecting in Finder (Go → Connect to Server) and
+# ticking "Remember this password in my keychain". Without a config file the
+# script does nothing.
+#
+# Written for macOS's /bin/bash 3.2.
+set -u
+
+CONF="${SMB_REMOUNT_CONFIG:-$HOME/.config/smb-remount/config}"
+[ -r "$CONF" ] || exit 0
+
+HOST=""; SMB_USER=""; SHARES=()
+# shellcheck source=/dev/null
+. "$CONF"
+if [ -z "$HOST" ] || [ -z "$SMB_USER" ] || [ "${#SHARES[@]}" -eq 0 ]; then
+  echo "$(date '+%F %T') $CONF must set HOST, SMB_USER and SHARES" >&2
+  exit 1
+fi
+
+# Away from home without a VPN the server isn't reachable. That isn't an error.
+nc -z -G 2 "$HOST" 445 >/dev/null 2>&1 || exit 0
+
+status=0
+for share in "${SHARES[@]}"; do
+  # Already mounted from this server, under any mount point (/Volumes/media-1 counts too)?
+  if mount -t smbfs | grep -qiE "^//([^@/]*@)?${HOST}/${share} on "; then
+    continue
+  fi
+  # Mount the way Finder does: the password comes from the keychain, the share
+  # appears under /Volumes.
+  if osascript -e "mount volume \"smb://${SMB_USER}@${HOST}/${share}\"" >/dev/null 2>&1; then
+    echo "$(date '+%F %T') mounted ${share}"
+  else
+    echo "$(date '+%F %T') could not mount ${share} from ${HOST}" >&2
+    status=1
+  fi
+done
+exit "$status"
