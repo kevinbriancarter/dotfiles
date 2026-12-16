@@ -72,6 +72,7 @@ macOS reserves a few permissions for the user. These take about five minutes:
 - [ ] **Sign in** to 1Password, then run `gh auth login`.
 - [ ] **Add your SSH hosts** to `~/.ssh/config`. Host definitions are deliberately kept out of this repository.
   Homebrew's OpenSSH comes before the macOS one on `PATH` and doesn't recognise Apple's `UseKeychain` option. If your config uses it, put `IgnoreUnknown UseKeychain` at the top of the file.
+- [ ] **Full setup:** to keep network shares mounted, create `~/.config/smb-remount/config` and save each share's password (see [Keeping network shares mounted](#keeping-network-shares-mounted-full-setup)).
 
 ---
 
@@ -94,13 +95,17 @@ chezmoi reads its source from `home/` (set by `.chezmoiroot`). File names follow
     ├── run_onchange_before_10-brew-bundle.sh.tmpl   Runs brew bundle whenever the Brewfile changes
     ├── run_onchange_after_20-mise-install.sh.tmpl   Runs mise install whenever the mise config changes
     ├── run_once_after_30-touchid-sudo.sh.tmpl       Enables Touch ID for sudo (full setup)
+    ├── run_onchange_after_40-smb-remount.sh.tmpl    Loads the SMB auto-mount agent (full setup)
     ├── dot_zshenv               Environment variables for every zsh, including scripts
     ├── dot_zprofile             PATH and Homebrew environment for login shells
     ├── dot_zshrc.tmpl           Interactive shell: history, completion, plugins, prompt
     ├── dot_local/bin/
-    │   └── executable_mac-tidy  Health check and cleanup tool (see below)
+    │   ├── executable_mac-tidy  Health check and cleanup tool (see below)
+    │   └── executable_smb-remount   Remounts SMB shares that have dropped (full setup)
     ├── Library/KeyBindings/
     │   └── DefaultKeyBinding.dict   Home/End move to the start/end of the line, like on a PC keyboard
+    ├── Library/LaunchAgents/
+    │   └── local.smb-remount.plist.tmpl   Runs smb-remount at login, every 5 minutes and on network changes
     └── dot_config/
         ├── zsh/                 env.zsh, aliases.zsh, functions.zsh, extras.zsh
         ├── ghostty/config       Terminal settings and key bindings
@@ -281,6 +286,7 @@ Nothing private is committed. Each machine keeps its own copies of:
 | Extra apps and tools for one machine only | `~/.config/brew/Brewfile.local`, in normal Brewfile syntax, merged in by `chezmoi apply` and counted by `mac-tidy` |
 | Git settings that shouldn't be public (signing keys, URL rewrites, proxies) | `~/.config/git/local`, included by the managed git config |
 | Git name and email, core or full setup | chezmoi's local config, from the bootstrap prompts |
+| Which SMB server, account and shares to keep mounted | `~/.config/smb-remount/config` (see [Keeping network shares mounted](#keeping-network-shares-mounted-full-setup)) |
 
 ### Commit guard
 
@@ -305,6 +311,37 @@ sudo -k; sudo -v      # should prompt for Touch ID
 ```
 
 `/etc/pam.d/sudo_local` survives macOS updates, unlike edits to `/etc/pam.d/sudo`.
+
+---
+
+## Keeping network shares mounted (full setup)
+
+macOS doesn't reconnect SMB shares after sleep, a network change or a server restart, so they quietly disappear from Finder. In the full setup, a LaunchAgent (`local.smb-remount`) runs `~/.local/bin/smb-remount` at login, every five minutes and whenever the network changes. The script mounts any listed share that isn't already mounted. It does nothing when the server can't be reached, such as away from home without a VPN.
+
+The server and shares are personal, so they live outside the repository. To set it up:
+
+1. Create `~/.config/smb-remount/config`:
+   ```bash
+   HOST=nas.example.com        # server to mount from
+   SMB_USER=me                 # SMB account
+   SHARES=(media documents)    # share names, separated by spaces (not commas)
+   ```
+2. Connect to each share once in Finder (**Go → Connect to Server**, `smb://me@nas.example.com/media`) and tick **Remember this password in my keychain**. The script uses that saved password.
+3. Check that it works:
+   ```bash
+   launchctl print gui/$(id -u)/local.smb-remount | grep -E 'runs|last exit'   # last exit code 0 = success
+   diskutil unmount /Volumes/media
+   launchctl kickstart -k gui/$(id -u)/local.smb-remount                   # run it now
+   mount -t smbfs
+   ```
+
+The script logs each mount it makes, and each failure, to `~/Library/Logs/smb-remount.log`. To pause it, run `launchctl bootout gui/$(id -u)/local.smb-remount`. `chezmoi apply` loads it again whenever its definition changes; otherwise run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.smb-remount.plist` yourself. Running `bootstrap` while the agent is already loaded fails with "Bootstrap failed: 5: Input/output error", which is harmless.
+
+Things that tripped this up in practice:
+
+- **Use one SMB account per server.** macOS caches one login per server, and treats two DNS names for the same server as the same server. If Time Machine logs in to a NAS as one user and Finder as another, Finder silently reuses the Time Machine login and gets refused ("Permission denied", or "You do not have permission to access this server"). Use the same account for Time Machine and for your shares. A restart clears the cached login.
+- **"The share does not exist" with Samba, even though the share is there.** Finder's mount service checks for DFS referrals first, and a Samba server that advertises DFS but doesn't use it answers "not found". `mount_smbfs` skips that check, which is why it still works. Set `host msdfs = no` in the server's `[global]` section. `log show --last 2m --predicate 'process CONTAINS "NetAuth"'` shows the real error behind Finder's message.
+- **A failed mount shows a macOS alert.** The alert comes from Finder's mount service, not from the script, so it repeats every five minutes until the problem is fixed. Pause the agent while you investigate.
 
 ---
 

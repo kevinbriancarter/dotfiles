@@ -1,0 +1,30 @@
+{{- if .optional -}}
+#!/bin/bash
+# Full setup only. Loads the smb-remount LaunchAgent, and reloads it whenever its
+# definition changes. The agent does nothing until ~/.config/smb-remount/config exists.
+# agent hash: {{ include "Library/LaunchAgents/local.smb-remount.plist.tmpl" | sha256sum }}
+set -euo pipefail
+label=local.smb-remount
+plist="$HOME/Library/LaunchAgents/$label.plist"
+domain="gui/$(id -u)"
+
+# Retire copies installed by hand under another label (e.g. com.example.smb-remount).
+for old in "$HOME"/Library/LaunchAgents/*.smb-remount.plist; do
+  if [ ! -e "$old" ] || [ "$old" = "$plist" ]; then continue; fi
+  launchctl bootout "$domain/$(basename "$old" .plist)" 2>/dev/null || true
+  rm -f "$old"
+  echo "smb-remount: removed the old agent $(basename "$old")"
+done
+
+# bootout finishes in the background, so give bootstrap a few tries.
+launchctl bootout "$domain/$label" 2>/dev/null || true
+for _ in 1 2 3 4 5; do
+  if launchctl bootstrap "$domain" "$plist" 2>/dev/null; then
+    echo "smb-remount: agent loaded (settings in ~/.config/smb-remount/config)"
+    exit 0
+  fi
+  sleep 1
+done
+echo "smb-remount: could not load $plist; try: launchctl bootstrap $domain $plist" >&2
+exit 1
+{{ end -}}

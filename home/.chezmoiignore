@@ -2,3 +2,9 @@
 {{- if not .optional }}
 .config/zsh/extras.zsh
 {{- end }}
+
+{{- /* SMB auto-mount is personal: the full setup only */ -}}
+{{- if not .optional }}
+.local/bin/smb-remount
+Library/LaunchAgents/local.smb-remount.plist
+{{- end }}
