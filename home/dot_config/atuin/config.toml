@@ -1,0 +1,12 @@
+# Ctrl-R opens atuin; up-arrow stays normal zsh history (set in .zshrc)
+filter_mode  = "global"
+search_mode  = "fuzzy"
+style        = "compact"
+inline_height = 30
+show_preview = true
+# Never record commands that look like they carry secrets
+history_filter = [
+  "(?i)password", "(?i)secret", "(?i)token", "(?i)api[_-]?key", "(?i)bearer ",
+]
+# Sync is OFF unless you run `atuin register` / `atuin login` (it's end-to-end encrypted if you do)
+auto_sync = false

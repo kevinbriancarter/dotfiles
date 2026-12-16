@@ -1,0 +1,120 @@
+# Brewfile — applications and the command-line tools the shell depends on.
+#
+# Languages and versioned developer CLIs are managed by mise instead
+# (see ~/.config/mise/config.toml). This file is a chezmoi template: the
+# `.optional` flag decides whether a machine gets the optional apps, and chezmoi re-runs
+# `brew bundle` automatically whenever the rendered file changes.
+
+# ---- Shell core (needed before mise exists) ----
+brew "chezmoi"
+brew "mise"
+brew "starship"
+brew "zoxide"
+brew "fzf"
+brew "atuin"
+brew "zsh-autosuggestions"
+brew "zsh-fast-syntax-highlighting"
+brew "zsh-completions"
+
+# ---- Everyday CLI ----
+brew "eza"
+brew "bat"
+brew "fd"
+brew "ripgrep"
+brew "git-delta"
+brew "git-lfs"
+brew "dust"
+brew "yazi"
+brew "television"
+brew "tlrc"          # tldr pages client (short, example-first man pages)
+brew "htop"
+brew "wget"
+brew "coreutils"
+brew "nano"           # GNU nano; macOS ships pico under that name
+brew "neovim"         # installed, but its config is not managed here yet
+brew "gitleaks"       # secret scanner used by this repo's pre-commit hook
+brew "smartmontools" # smartctl (SSD health / total bytes written)
+brew "fastfetch"      # system info summary
+brew "ffmpeg"         # media conversion; also yazi video previews
+brew "mactop"         # Apple Silicon CPU/GPU/power monitor
+
+# ---- Network and security toolbox ----
+brew "iperf3"
+brew "doggo"         # DNS client with DoH/DoT support, friendlier than dig
+brew "mtr"
+brew "nmap"
+brew "gping"         # ping with a graph
+brew "telnet"        # quick port checks
+brew "openssh"       # current OpenSSH with built-in FIDO2 support for YubiKey (-sk) keys
+brew "ykman"         # YubiKey Manager CLI: FIDO PINs, resident SSH keys, OTP/PIV settings
+
+# ---- App Store CLI (lets brew bundle install App Store apps listed with `mas`) ----
+brew "mas"
+
+# =====================================================================
+# Core apps — installed on every machine. General-purpose tools only. Apps already
+# installed some other way (App Store, vendor installer, MDM) are skipped
+# by the brew-bundle script rather than replaced.
+# =====================================================================
+cask "ghostty"
+cask "visual-studio-code"
+cask "1password"
+cask "1password-cli"
+cask "zoom"
+cask "firefox"
+cask "rectangle"             # window snapping
+cask "alfred"
+cask "betterdisplay"
+cask "istat-menus"
+cask "yubico-authenticator"  # YubiKey management and OTP codes
+cask "keychron-assistant"
+cask "logi-options+"
+cask "displaylink"
+cask "sublime-text"
+cask "postman"
+cask "wireshark-app"
+
+{{- if .optional }}
+
+# =====================================================================
+# Optional apps — full setup only
+# =====================================================================
+# Microsoft 365 apps, OneDrive and Chrome are managed here only in the full setup.
+# In the core setup they're left to whatever already manages the machine.
+cask "google-chrome"
+cask "microsoft-excel"
+cask "microsoft-word"
+cask "microsoft-powerpoint"
+cask "microsoft-teams"
+cask "onedrive"
+cask "orbstack"              # Docker and Linux VMs; lighter than Docker Desktop
+cask "dbeaver-community"
+cask "obsidian"              # Markdown notes
+cask "vlc"
+cask "discord"
+cask "whatsapp"
+cask "mullvad-vpn"
+cask "cyberduck"
+cask "plex"
+cask "etcher"                # balenaEtcher
+cask "bartender"
+cask "claude"
+cask "codex"
+cask "tailscale-app"         # Standalone build, which Tailscale recommends over the App Store one
+cask "slack"
+cask "telegram"
+cask "termius"
+cask "windows-app"
+cask "fantastical"
+
+# App Store apps with no Homebrew cask, installed with `mas`.
+# Requires being signed in to the App Store before bootstrap.
+# Optional-only, so a machine without an Apple ID still bootstraps cleanly.
+# Find an app's ID with `mas list` (installed) or `mas search <name>`.
+mas "1Password for Safari", id: 1569813296
+mas "Numbers",              id: 409203825
+mas "TestFlight",           id: 899247664
+mas "WireGuard",            id: 1451685025
+mas "Skitch",               id: 425955336
+mas "Paint S",              id: 736473980
+{{- end }}

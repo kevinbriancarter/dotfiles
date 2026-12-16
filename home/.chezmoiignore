@@ -1,0 +1,4 @@
+{{- /* extras.zsh is only installed in the full setup */ -}}
+{{- if not .optional }}
+.config/zsh/extras.zsh
+{{- end }}

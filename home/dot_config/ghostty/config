@@ -1,0 +1,51 @@
+# Ghostty — docs: `ghostty +show-config --default --docs` · themes: `ghostty +list-themes`
+
+# --- Font ---
+# No font-family: Ghostty's built-in JetBrains Mono is used. It ships inside the app,
+# with Nerd Font icons built in, so nothing needs installing and it can't go missing.
+font-size   = 14
+adjust-cell-height = 10%
+
+# --- Theme (Nord, same as your iTerm2 setup; swap to `light:Nord Light,dark:Nord` to follow macOS) ---
+theme = Nord
+# Bold text uses the bright palette, like iTerm2's "Brighten bold text" default
+bold-color = bright
+
+# --- Window ---
+window-padding-x = 8
+window-padding-y = 4
+window-save-state = always
+macos-titlebar-style = tabs
+background-opacity = 0.97
+background-blur = 20
+
+# --- Behavior ---
+# Selecting text does NOT copy (that path used the formatted copy). Select, then Cmd+C.
+copy-on-select = none
+# Copy PLAIN text (like iTerm2). Ghostty's default since 1.3 is "mixed" (plain + HTML),
+# which pastes terminal colors/fonts and a hard break per row into Slack/Notes/Word.
+keybind = cmd+c=copy_to_clipboard:plain
+# Cmd+Shift+C: copy WITH colors/formatting, for the rare time you want it
+keybind = cmd+shift+c=copy_to_clipboard:mixed
+clipboard-trim-trailing-spaces = true
+mouse-hide-while-typing = true
+confirm-close-surface = false
+# Option key sends Alt, so fzf's Alt-C and word-jumping work
+macos-option-as-alt = true
+
+# --- Mouse ---
+# Cmd+Shift+M: stop sending the mouse to the program (tmux, Claude Code, vim) so Ghostty
+# handles it — then Cmd+click opens links on THIS Mac. Press again to give the mouse back.
+keybind = cmd+shift+m=toggle_mouse_reporting
+
+# --- Shell integration ---
+# shell-integration defaults to auto-detect; no need to force it.
+# On SSH, present as xterm-256color (like iTerm2 did) so servers' default .bashrc
+# color prompts and other TERM checks work. Locally TERM stays xterm-ghostty.
+# (ssh-terminfo is off: it made remotes see xterm-ghostty, which Ubuntu's .bashrc
+#  doesn't recognize, so prompts lost their color.)
+# sudo: wrapper keeps Ghostty's terminfo visible under sudo (else `sudo nano` fails: "cannot initialize terminal type")
+shell-integration-features = ssh-env,no-ssh-terminfo,sudo
+
+# --- Quick terminal (drop-down) ---
+keybind = global:cmd+grave_accent=toggle_quick_terminal

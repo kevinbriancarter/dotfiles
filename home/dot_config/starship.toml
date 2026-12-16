@@ -1,0 +1,154 @@
+# Starship — two-line powerline prompt in the Nord palette.
+# Line 1:  [ os  dir ][ git ] ············ [ lang ][ cloud ][ ✘ status ][  took ]
+# Line 2:  ❯
+# Separator glyphs need Nerd Font icons; Ghostty's built-in font includes them.
+"$schema" = "https://starship.rs/config-schema.json"
+
+add_newline     = true
+command_timeout = 500
+palette         = "nord"
+
+format = """
+[](fg:frost3)\
+$os\
+$directory\
+[](fg:frost3 bg:nord2)\
+$git_branch\
+$git_state\
+$git_status\
+[](fg:nord2)\
+$fill\
+$python\
+$nodejs\
+$golang\
+$dotnet\
+$terraform\
+$kubernetes\
+$aws\
+$azure\
+$docker_context\
+$jobs\
+$status\
+$cmd_duration\
+$line_break\
+$character"""
+
+[palettes.nord]
+nord0  = "#2E3440"   # darkest (text on light blocks)
+nord1  = "#3B4252"
+nord2  = "#434C5E"
+nord3  = "#4C566A"
+snow   = "#ECEFF4"
+frost1 = "#8FBCBB"
+frost2 = "#88C0D0"
+frost3 = "#81A1C1"
+frost4 = "#5E81AC"
+red    = "#BF616A"
+orange = "#D08770"
+yellow = "#EBCB8B"
+green  = "#A3BE8C"
+purple = "#B48EAD"
+
+[fill]
+symbol = "·"
+style  = "fg:nord3"
+
+# ---------- left: os + directory (frost block) ----------
+[os]
+disabled = false
+style    = "bg:frost3 fg:nord0"
+format   = "[ $symbol ]($style)"
+[os.symbols]
+Macos  = ""
+Ubuntu = ""
+Linux  = ""
+
+[directory]
+style             = "bg:frost3 fg:nord0 bold"
+read_only_style   = "bg:frost3 fg:red"
+format            = "[$path ]($style)[$read_only]($read_only_style)"
+read_only         = " "
+truncation_length = 4
+truncate_to_repo  = true
+
+# ---------- left: git (dark block) ----------
+[git_branch]
+symbol = " "
+style  = "bg:nord2 fg:snow"
+format = "[ $symbol$branch(:$remote_branch) ]($style)"
+
+[git_state]
+style  = "bg:nord2 fg:yellow"
+format = "[\\($state( $progress_current/$progress_total)\\) ]($style)"
+
+[git_status]
+style  = "bg:nord2 fg:yellow"
+format = "[($all_status$ahead_behind )]($style)"
+
+# ---------- right: each segment is its own capped block ----------
+[python]
+symbol = " "
+detect_extensions = []   # only in real projects, not every folder with a stray .py
+style  = "bg:nord1 fg:yellow"
+format = "[](fg:nord1)[ $symbol($version)(\\($virtualenv\\)) ]($style)"
+
+[nodejs]
+style  = "bg:nord1 fg:green"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
+
+[golang]
+style  = "bg:nord1 fg:frost2"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
+
+[dotnet]
+style  = "bg:nord1 fg:purple"
+format = "[](fg:nord1)[ $symbol($version) ]($style)"
+
+[terraform]
+style  = "bg:nord1 fg:purple"
+format = "[](fg:nord1)[ 󱁢 $workspace ]($style)"
+
+[kubernetes]
+disabled       = false
+style          = "bg:nord1 fg:frost4"
+format         = "[](fg:nord1)[ 󱃾 $context(:$namespace) ]($style)"
+detect_folders = []
+detect_files   = ["kustomization.yaml", "Chart.yaml", "skaffold.yaml"]
+
+[aws]
+style  = "bg:nord1 fg:orange"
+format = "[](fg:nord1)[  $profile(\\($region\\)) ]($style)"
+
+[azure]
+disabled = false
+style    = "bg:nord1 fg:frost2"
+format   = "[](fg:nord1)[ 󰠅 $subscription ]($style)"
+
+[docker_context]
+only_with_files = true
+style  = "bg:nord1 fg:frost4"
+format = "[](fg:nord1)[ $symbol$context ]($style)"
+
+[jobs]
+style  = "bg:nord3 fg:snow"
+format = "[](fg:nord3)[ $symbol$number ]($style)"
+
+[status]
+disabled = false
+style    = "bg:red fg:nord0"
+format   = "[](fg:red)[ ✘ $status ]($style)"
+
+[cmd_duration]
+min_time = 3000
+style    = "bg:yellow fg:nord0"
+format   = "[](fg:yellow)[  $duration ]($style)"
+
+# ---------- line 2 ----------
+[character]
+success_symbol = "[❯](bold green)"
+error_symbol   = "[❯](bold red)"
+
+[gcloud]
+disabled = true
+[package]
+disabled = true

@@ -1,0 +1,55 @@
+[user]
+	name = {{ .name }}
+	email = {{ .email }}
+[core]
+	editor = code --wait
+	pager = delta
+[interactive]
+	diffFilter = delta --color-only
+[delta]
+	navigate = true
+	side-by-side = true
+	line-numbers = true
+	syntax-theme = Nord
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[push]
+	autoSetupRemote = true
+[fetch]
+	prune = true
+[rebase]
+	autoStash = true
+[merge]
+	conflictstyle = zdiff3
+[diff]
+	colorMoved = default
+	algorithm = histogram
+[rerere]
+	enabled = true
+[credential]
+	helper = osxkeychain
+[filter "lfs"]
+	process = git-lfs filter-process
+	required = true
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+[alias]
+	s  = status --short --branch
+	d  = diff
+	ds = diff --staged
+	co = checkout
+	sw = switch
+	br = branch
+	ci = commit
+	ca = commit --amend
+	lg = log --graph --oneline --decorate --all -20
+	undo = reset --soft HEAD~1
+	wip = !git add -A && git commit -m 'WIP'
+	branches = branch --sort=-committerdate --format='%(HEAD) %(color:yellow)%(refname:short)%(color:reset) - %(contents:subject) %(color:green)(%(committerdate:relative))%(color:reset)'
+# Machine-local settings that must NOT go in this public repo
+# (proxy settings, internal URL rewrites, signing keys, alternate identities).
+# Create ~/.config/git/local on that Mac; git ignores the include if it doesn't exist.
+[include]
+	path = ~/.config/git/local

@@ -1,0 +1,16 @@
+.DS_Store
+._*
+*.swp
+*~
+.idea/
+.env
+.env.local
+.env.*.local
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+.terraform/
+*.tfstate
+*.tfstate.backup
+**/.claude/settings.local.json

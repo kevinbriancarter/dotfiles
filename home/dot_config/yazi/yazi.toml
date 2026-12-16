@@ -1,0 +1,17 @@
+[mgr]
+show_hidden = true
+sort_by = "natural"
+sort_dir_first = true
+linemode = "size"
+
+[preview]
+max_width = 600
+max_height = 900
+
+[opener]
+edit = [
+    { run = '${EDITOR:-vim} "$@"', block = true, for = "unix" },
+]
+open = [
+    { run = 'open "$@"', for = "macos" },
+]

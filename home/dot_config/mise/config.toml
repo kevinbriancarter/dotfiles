@@ -1,0 +1,19 @@
+# Global dev tools — `mise install` installs everything here; `mise up` upgrades.
+# Per-project versions go in that project's mise.toml.
+[tools]
+node      = "lts"
+python    = "3.13"
+uv        = "latest"
+go        = "latest"
+# dotnet  = "9"          # uncomment to move dotnet off the system installer
+gh        = "latest"
+jq        = "latest"
+yq        = "latest"
+lazygit   = "latest"
+terraform = "latest"
+kubectl   = "latest"
+azure-cli = "latest"   # `az` — installed via uv from Microsoft's PyPI package (Homebrew dropped it)
+
+[settings]
+# Python: let uv create venvs; mise just provides the interpreter
+python.uv_venv_auto = true
